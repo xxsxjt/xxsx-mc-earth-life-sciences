@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '0.1.0'
+version = '0.2.0'
 group = 'com.xxsx.earth.life'
 base.archivesName = 'earth-life-sciences-neoforge-26.1.2'
 
@@ -42,8 +42,20 @@ repositories {
 }
 
 dependencies {
-    implementation files('../../earth_lore/neoforge-26.1.2/build/libs/earth-lore-neoforge-26.1.2-0.1.0.jar')
-    implementation files('../../earth_core/neoforge-26.1.2/build/libs/earth-core-neoforge-26.1.2-0.2.0.jar')
+    def resolveDep = { String fn, List<String> cs ->
+        for (String c : cs) { File f = file(c); if (f.exists()) return f }
+        throw new GradleException("Missing dependency " + fn + " checked: " + cs)
+    }
+    implementation files(resolveDep('earth-core-neoforge-26.1.2-beta.jar', [
+        'libs/earth-core-neoforge-26.1.2-beta.jar',
+        '../../xxsx-mc-earth-core/neoforge-26.1.2/build/libs/earth-core-neoforge-26.1.2-beta.jar',
+        '/app/applet/deliverables/earth-core-neoforge-26.1.2-beta.jar'
+    ]))
+    implementation files(resolveDep('earth-lore-neoforge-26.1.2-beta.jar', [
+        'libs/earth-lore-neoforge-26.1.2-beta.jar',
+        '../../xxsx-mc-earth-lore/neoforge-26.1.2/build/libs/earth-lore-neoforge-26.1.2-beta.jar',
+        '/app/applet/deliverables/earth-lore-neoforge-26.1.2-beta.jar'
+    ]))
     compileOnly 'mezz.jei:jei-26.1.2-common-api:29.53.0.112'
     compileOnly 'mezz.jei:jei-26.1.2-neoforge-api:29.53.0.112'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
@@ -60,6 +72,7 @@ tasks.named('test', Test) {
 }
 
 jar {
+    archiveFileName = "${base.archivesName.get()}-beta.jar"
     preserveFileTimestamps = false
     reproducibleFileOrder = true
     from('../LICENSE') {

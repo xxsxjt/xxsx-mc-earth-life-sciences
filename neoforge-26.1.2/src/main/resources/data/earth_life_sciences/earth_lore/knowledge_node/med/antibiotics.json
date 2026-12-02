@@ -4,13 +4,13 @@
   "gate": "soft",
   "requires": [
     {
-      "all": "earth_core:med/sulfa_drugs"
+      "all": "earth_core:som/human_physiology_anchor"
     },
     {
       "all": "earth_life_sciences:med/infectious_disease"
     },
     {
-      "all": "earth_core:che/organic_chemistry"
+      "all": "earth_core:che/matter_basics"
     }
   ],
   "item_requires": [

@@ -4,7 +4,7 @@
   "gate": "hard",
   "requires": [
     {
-      "all": "earth_core:med/wound_care"
+      "all": "earth_core:som/human_physiology_anchor"
     },
     {
       "all": "earth_life_sciences:med/anatomy"

@@ -4,7 +4,7 @@
   "gate": "theory",
   "requires": [
     {
-      "all": "earth_core:med/medicine_basics"
+      "all": "earth_core:som/human_physiology_anchor"
     }
   ],
   "item_requires": [],

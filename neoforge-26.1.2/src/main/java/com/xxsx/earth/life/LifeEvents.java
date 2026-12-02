@@ -1,7 +1,5 @@
 package com.xxsx.earth.life;
 
-import com.xxsx.earth.core.component.Grade;
-import com.xxsx.earth.core.component.PharmaceuticalComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;

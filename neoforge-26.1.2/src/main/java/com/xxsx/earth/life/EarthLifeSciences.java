@@ -2,9 +2,10 @@ package com.xxsx.earth.life;
 
 import com.google.common.collect.ImmutableSet;
 import com.xxsx.earth.life.client.EarthLifeSciencesClient;
-import com.xxsx.earth.core.component.EarthDataComponents;
+import com.mojang.serialization.Codec;
+import com.xxsx.earth.core.component.EarthCoreComponents;
+import net.minecraft.network.codec.ByteBufCodecs;
 import com.xxsx.earth.core.component.MaterialBatch;
-import com.xxsx.earth.core.component.PharmaceuticalComponent;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -97,6 +98,15 @@ public final class EarthLifeSciences {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LifeComponents.PatientChartData>> CHART_DATA =
             COMPONENTS.registerComponentType("chart_data", b -> b.persistent(LifeComponents.PatientChartData.CODEC)
                     .networkSynchronized(LifeComponents.PatientChartData.STREAM_CODEC));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> STERILE =
+            COMPONENTS.registerComponentType("sterile", b -> b.persistent(Codec.BOOL)
+                    .networkSynchronized(ByteBufCodecs.BOOL));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> HERB =
+            COMPONENTS.registerComponentType("herb", b -> b.persistent(Codec.BOOL)
+                    .networkSynchronized(ByteBufCodecs.BOOL));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<PharmaceuticalComponent>> PHARMACEUTICAL =
+            COMPONENTS.registerComponentType("pharmaceutical", b -> b.persistent(PharmaceuticalComponent.CODEC)
+                    .networkSynchronized(PharmaceuticalComponent.STREAM_CODEC));
 
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<LifeComponents.MedicalAttachment>> MEDICAL_ATTACHMENT =
             ATTACHMENTS.register("medical", () -> AttachmentType.builder(LifeComponents.MedicalAttachment::new)
@@ -227,9 +237,9 @@ public final class EarthLifeSciences {
     public static final DeferredItem<Item> MICROBE_SAMPLE =
             regItem("microbe_sample", Item::new, p -> p.stacksTo(16).component(STRAIN.get(), LifeComponents.StrainComponent.DEFAULT));
     public static final DeferredItem<Item> PETRI_DISH =
-            regItem("petri_dish", Item::new, p -> p.stacksTo(16).component(EarthDataComponents.STERILE.get(), false));
+            regItem("petri_dish", Item::new, p -> p.stacksTo(16).component(STERILE.get(), false));
     public static final DeferredItem<Item> CULTURE_MEDIUM =
-            regItem("culture_medium", Item::new, p -> p.stacksTo(16).component(EarthDataComponents.MATERIAL_BATCH.get(), MaterialBatch.defaultFor("culture_medium")));
+            regItem("culture_medium", Item::new, p -> p.stacksTo(16).component(EarthCoreComponents.MATERIAL_BATCH.get(), new MaterialBatch("culture_medium", com.xxsx.earth.core.component.Grade.COMMON, 9000, 293)));
     public static final DeferredItem<Item> PURE_CULTURE =
             regItem("pure_culture", Item::new, p -> p.stacksTo(16).component(STRAIN.get(),
                     new LifeComponents.StrainComponent("penicillium", "none", true, 0.85D, 0, false)));
@@ -258,7 +268,7 @@ public final class EarthLifeSciences {
     public static final DeferredItem<Item> IV_BAG =
             regItem("iv_bag", Item::new, p -> p.stacksTo(16).component(IV_BAG_DATA.get(), LifeComponents.IvBagData.EMPTY));
     public static final DeferredItem<LifeItems.SurgicalKitItem> SURGICAL_KIT =
-            regItem("surgical_kit", LifeItems.SurgicalKitItem::new, p -> p.stacksTo(1).durability(8).component(EarthDataComponents.STERILE.get(), false));
+            regItem("surgical_kit", LifeItems.SurgicalKitItem::new, p -> p.stacksTo(1).durability(8).component(STERILE.get(), false));
     public static final DeferredItem<LifeItems.AttenuatedVaccineItem> ATTENUATED_VACCINE =
             regItem("attenuated_vaccine", LifeItems.AttenuatedVaccineItem::new, p -> p.stacksTo(16).component(SPECIMEN.get(),
                     new LifeComponents.SpecimenData("tetanus", "vaccine", true)));
@@ -331,6 +341,7 @@ public final class EarthLifeSciences {
                     .build());
 
     public EarthLifeSciences(IEventBus modBus) {
+        LifeEnergyBridge.register();
         SOUNDS.register(modBus);
         COMPONENTS.register(modBus);
         ATTACHMENTS.register(modBus);
@@ -390,8 +401,8 @@ public final class EarthLifeSciences {
     private static DeferredItem<LifeItems.LifeDrugItem> regDrug(String slug, String category, boolean chronic, boolean controlled) {
         DeferredItem<LifeItems.LifeDrugItem> item = ITEMS.registerItem(slug,
                 p -> new LifeItems.LifeDrugItem(p, slug, category, chronic, controlled),
-                p -> p.stacksTo(16).component(EarthDataComponents.PHARMACEUTICAL.get(),
-                        new PharmaceuticalComponent(1, slug, com.xxsx.earth.core.component.Grade.COMMON, 0.90D, 100,
+                p -> p.stacksTo(16).component(PHARMACEUTICAL.get(),
+                        new PharmaceuticalComponent(1, slug, com.xxsx.earth.lore.api.Grade.COMMON, 0.90D, 100,
                                 PharmaceuticalComponent.Form.TABLET, "ELS-01", "cool_dry")));
         DRUG_ITEMS.put(slug, item);
         TAB_ITEMS.add(item);

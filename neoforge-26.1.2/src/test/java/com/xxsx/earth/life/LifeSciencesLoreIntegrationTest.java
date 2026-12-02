@@ -27,7 +27,7 @@ class LifeSciencesLoreIntegrationTest {
     private static final Set<String> DISCIPLINES = Set.of(
             "earth_lore:geo", "earth_lore:che", "earth_lore:mat",
             "earth_lore:eng", "earth_lore:agr", "earth_lore:med",
-            "earth_lore:bio", "earth_lore:phy", "earth_lore:cmp"
+            "earth_lore:bio", "earth_lore:phy", "earth_lore:cmp", "earth_lore:som"
     );
     private static final GraphValidator.DependencyRule DEPS = (owner, other) ->
             owner.equals(other) || "earth_lore".equals(other)
@@ -42,7 +42,7 @@ class LifeSciencesLoreIntegrationTest {
         assertEquals(38, lifeNodes.size(), "Expected 17 BIO + 21 MED = 38 nodes");
 
         List<NodeDef> eomNodes = loadNodes(
-                Path.of("../../earth_core/neoforge-26.1.2/src/main/resources/data/earth_core/earth_lore/knowledge_node"),
+                resolveSibling("xxsx-mc-earth-core", "earth_core", "earth_core"),
                 "earth_core"
         );
         List<NodeDef> combined = new ArrayList<>();
@@ -120,6 +120,12 @@ class LifeSciencesLoreIntegrationTest {
         assertTrue(unsterileSurg.infected());
     }
 
+    private static Path resolveSibling(String repoDir, String legacyDir, String modId) {
+        Path repoPath = Path.of("../../" + repoDir + "/neoforge-26.1.2/src/main/resources/data/" + modId + "/earth_lore/knowledge_node");
+        if (Files.isDirectory(repoPath)) return repoPath;
+        return Path.of("../../" + legacyDir + "/neoforge-26.1.2/src/main/resources/data/" + modId + "/earth_lore/knowledge_node");
+    }
+
     private static List<NodeDef> loadNodes(Path root, String ownerNamespace) throws IOException {
         List<NodeDef> list = new ArrayList<>();
         try (Stream<Path> paths = Files.walk(root)) {
@@ -131,24 +137,36 @@ class LifeSciencesLoreIntegrationTest {
                 int tier = obj.get("tier").getAsInt();
                 Gate gate = Gate.parse(obj.get("gate").getAsString()).orElseThrow();
                 List<Prereq> requires = new ArrayList<>();
-                for (JsonElement reqEl : obj.getAsJsonArray("requires")) {
-                    JsonObject reqObj = reqEl.getAsJsonObject();
-                    if (reqObj.has("all")) {
-                        requires.add(new Prereq.All(reqObj.get("all").getAsString()));
-                    } else if (reqObj.has("any")) {
-                        List<String> members = new ArrayList<>();
-                        JsonArray arr = reqObj.getAsJsonArray("any");
-                        arr.forEach(m -> members.add(m.getAsString()));
-                        requires.add(new Prereq.Any(members));
+                if (obj.has("requires") && obj.get("requires").isJsonArray()) {
+                    for (JsonElement reqEl : obj.getAsJsonArray("requires")) {
+                        if (reqEl.isJsonPrimitive()) {
+                            requires.add(new Prereq.All(reqEl.getAsString()));
+                        } else if (reqEl.isJsonObject()) {
+                            JsonObject reqObj = reqEl.getAsJsonObject();
+                            if (reqObj.has("all")) {
+                                requires.add(new Prereq.All(reqObj.get("all").getAsString()));
+                            } else if (reqObj.has("any")) {
+                                List<String> members = new ArrayList<>();
+                                JsonArray arr = reqObj.getAsJsonArray("any");
+                                arr.forEach(m -> members.add(m.getAsString()));
+                                requires.add(new Prereq.Any(members));
+                            }
+                        }
                     }
                 }
                 List<String> unlockKeys = new ArrayList<>();
-                for (JsonElement uEl : obj.getAsJsonArray("unlocks")) {
-                    JsonObject uObj = uEl.getAsJsonObject();
-                    Map.Entry<String, JsonElement> entry = uObj.entrySet().iterator().next();
-                    String kind = entry.getKey();
-                    String val = entry.getValue().getAsString();
-                    unlockKeys.add("capstone".equals(kind) ? ("capstone:" + val + "@" + ownerNamespace) : (kind + ":" + val));
+                if (obj.has("unlocks") && obj.get("unlocks").isJsonArray()) {
+                    for (JsonElement uEl : obj.getAsJsonArray("unlocks")) {
+                        if (uEl.isJsonPrimitive()) {
+                            unlockKeys.add(uEl.getAsString());
+                        } else if (uEl.isJsonObject()) {
+                            JsonObject uObj = uEl.getAsJsonObject();
+                            Map.Entry<String, JsonElement> entry = uObj.entrySet().iterator().next();
+                            String kind = entry.getKey();
+                            String val = entry.getValue().getAsString();
+                            unlockKeys.add("capstone".equals(kind) ? ("capstone:" + val + "@" + ownerNamespace) : (kind + ":" + val));
+                        }
+                    }
                 }
                 list.add(new NodeDef(id, discipline, tier, gate, requires, unlockKeys, false));
             }

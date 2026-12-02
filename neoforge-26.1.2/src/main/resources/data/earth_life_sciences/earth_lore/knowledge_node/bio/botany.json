@@ -7,7 +7,7 @@
       "all": "earth_life_sciences:bio/natural_history"
     },
     {
-      "all": "earth_core:agr/tillage"
+      "all": "earth_core:agr/soil_and_cycles"
     }
   ],
   "item_requires": [],

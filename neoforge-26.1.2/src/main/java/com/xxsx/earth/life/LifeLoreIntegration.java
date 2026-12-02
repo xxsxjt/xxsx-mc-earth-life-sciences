@@ -1,9 +1,7 @@
 package com.xxsx.earth.life;
 
 import com.xxsx.earth.lore.api.LoreApi;
-import com.xxsx.earth.core.component.EarthDataComponents;
 import com.xxsx.earth.core.component.Grade;
-import com.xxsx.earth.core.component.PharmaceuticalComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -70,11 +68,11 @@ public final class LifeLoreIntegration {
             return Grade.COMMON;
         }
         return switch (loreGrade) {
-            case CRUDE -> Grade.CRUDE;
+            case CRUDE -> Grade.IMPURE;
             case COMMON -> Grade.COMMON;
-            case FINE -> Grade.FINE;
-            case MASTERWORK -> Grade.MASTERWORK;
-            case HEIRLOOM -> Grade.HEIRLOOM;
+            case FINE -> Grade.REFINED;
+            case MASTERWORK -> Grade.PURE;
+            case HEIRLOOM -> Grade.EXQUISITE;
         };
     }
 
@@ -83,11 +81,11 @@ public final class LifeLoreIntegration {
             return com.xxsx.earth.lore.api.Grade.COMMON;
         }
         return switch (eomGrade) {
-            case CRUDE -> com.xxsx.earth.lore.api.Grade.CRUDE;
+            case IMPURE -> com.xxsx.earth.lore.api.Grade.CRUDE;
             case COMMON -> com.xxsx.earth.lore.api.Grade.COMMON;
-            case FINE -> com.xxsx.earth.lore.api.Grade.FINE;
-            case MASTERWORK -> com.xxsx.earth.lore.api.Grade.MASTERWORK;
-            case HEIRLOOM -> com.xxsx.earth.lore.api.Grade.HEIRLOOM;
+            case REFINED -> com.xxsx.earth.lore.api.Grade.FINE;
+            case PURE -> com.xxsx.earth.lore.api.Grade.MASTERWORK;
+            case EXQUISITE -> com.xxsx.earth.lore.api.Grade.HEIRLOOM;
         };
     }
 
@@ -95,20 +93,20 @@ public final class LifeLoreIntegration {
                                                 com.xxsx.earth.lore.api.Grade loreGrade, double purity,
                                                 int doseMg, PharmaceuticalComponent.Form form) {
         ItemStack stack = new ItemStack(item, count);
-        stack.set(EarthDataComponents.PHARMACEUTICAL.get(), new PharmaceuticalComponent(
-                1, drugSlug, toEomGrade(loreGrade), Math.max(0.0D, Math.min(1.0D, purity)),
+        stack.set(EarthLifeSciences.PHARMACEUTICAL.get(), new PharmaceuticalComponent(
+                1, drugSlug, loreGrade == null ? com.xxsx.earth.lore.api.Grade.COMMON : loreGrade, Math.max(0.0D, Math.min(1.0D, purity)),
                 Math.max(1, Math.min(2000, doseMg)), form, "ELS-01", "cool_dry"
         ));
         return stack;
     }
 
     public static boolean isSterile(ItemStack stack) {
-        return stack != null && !stack.isEmpty() && Boolean.TRUE.equals(stack.get(EarthDataComponents.STERILE.get()));
+        return stack != null && !stack.isEmpty() && Boolean.TRUE.equals(stack.get(EarthLifeSciences.STERILE.get()));
     }
 
     public static void setSterile(ItemStack stack, boolean sterile) {
         if (stack != null && !stack.isEmpty()) {
-            stack.set(EarthDataComponents.STERILE.get(), sterile);
+            stack.set(EarthLifeSciences.STERILE.get(), sterile);
         }
     }
 }

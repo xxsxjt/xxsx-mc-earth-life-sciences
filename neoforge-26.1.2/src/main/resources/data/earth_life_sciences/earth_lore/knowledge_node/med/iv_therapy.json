@@ -4,7 +4,7 @@
   "gate": "soft",
   "requires": [
     {
-      "all": "earth_core:med/advanced_pharmacy"
+      "all": "earth_core:som/human_physiology_anchor"
     },
     {
       "all": "earth_life_sciences:med/diagnostics"

@@ -7,11 +7,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.xxsx.earth.lore.api.GateResult;
 import com.xxsx.earth.lore.api.LoreApi;
 import com.xxsx.earth.lore.api.LoreMachines;
-import com.xxsx.earth.core.ElectricEnergyStorage;
-import com.xxsx.earth.core.EnergyNetwork;
-import com.xxsx.earth.core.component.EarthDataComponents;
+import com.xxsx.earth.core.api.v1.EarthCoreApi;
+import com.xxsx.earth.core.component.EarthCoreComponents;
 import com.xxsx.earth.core.component.MaterialBatch;
-import com.xxsx.earth.core.component.PharmaceuticalComponent;
+import com.xxsx.earth.core.energy.EnergyRegistry;
+import com.xxsx.earth.core.energy.EnergyStorage;
+import com.xxsx.earth.core.energy.EnergyTransferResult;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -55,7 +56,7 @@ public final class LifeBlockEntities {
     }
 
     /** Common powered container machine base implementing ElectricEnergyStorage. */
-    public abstract static class PoweredMachineBlockEntity extends BaseContainerBlockEntity implements ElectricEnergyStorage {
+    public abstract static class PoweredMachineBlockEntity extends BaseContainerBlockEntity implements EnergyStorage {
         protected NonNullList<ItemStack> items;
         protected int progress;
         protected int maxProgress;
@@ -99,23 +100,29 @@ public final class LifeBlockEntities {
         }
 
         protected void pullNetworkEnergy(Level level, BlockPos pos, int pullRate) {
-            if (energyStored < maxEnergy) {
-                int pulled = EnergyNetwork.extractUpTo(level, pos, Math.min(pullRate, maxEnergy - energyStored));
-                if (pulled > 0) {
-                    energyStored += pulled;
-                    setChanged();
+            if (level == null || pullRate <= 0 || energyStored >= maxEnergy) return;
+            long remaining = Math.min(pullRate, maxEnergy - energyStored);
+            for (Direction dir : Direction.values()) {
+                if (remaining <= 0L) break;
+                BlockEntity adj = level.getBlockEntity(pos.relative(dir));
+                if (adj instanceof EnergyStorage src && src != this) {
+                    EnergyTransferResult res = EarthCoreApi.energyTransfer().transferDirect(src, this, remaining, false);
+                    if (res.allowed() && res.targetInserted() > 0L) {
+                        remaining -= res.targetInserted();
+                    }
                 }
             }
         }
 
         protected boolean consumeEnergy(Level level, BlockPos pos, int eou) {
+            if (eou <= 0) return true;
             pullNetworkEnergy(level, pos, Math.max(eou * 4, 64));
             if (energyStored >= eou) {
                 energyStored -= eou;
                 setChanged();
                 return true;
             }
-            return EnergyNetwork.consume(level, pos, eou);
+            return false;
         }
 
         protected void updateBlockFlags(Level level, BlockPos pos, BlockState state, boolean active, boolean hasFault) {
@@ -141,16 +148,44 @@ public final class LifeBlockEntities {
         }
 
         @Override
-        public int getEnergyStored() {
+        public String energyTypeId() {
+            return EnergyRegistry.ELECTRICAL_CHARGE_ID;
+        }
+
+        @Override
+        public long stored() {
             return energyStored;
         }
 
         @Override
-        public int getEnergyCapacity() {
+        public long capacity() {
             return maxEnergy;
         }
 
         @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public long insert(long maxAmount, boolean simulate) {
+            if (maxAmount <= 0L) return 0L;
+            return receiveEnergy((int) Math.min(Integer.MAX_VALUE, maxAmount), simulate);
+        }
+
+        @Override
+        public long extract(long maxAmount, boolean simulate) {
+            return 0L;
+        }
+
+        public int getEnergyStored() {
+            return energyStored;
+        }
+
+        public int getEnergyCapacity() {
+            return maxEnergy;
+        }
+
         public int receiveEnergy(int amount, boolean simulate) {
             int accepted = Math.max(0, Math.min(amount, maxEnergy - energyStored));
             if (!simulate && accepted > 0) {
@@ -160,7 +195,6 @@ public final class LifeBlockEntities {
             return accepted;
         }
 
-        @Override
         public int extractEnergy(int amount, boolean simulate) {
             return 0;
         }
@@ -282,7 +316,7 @@ public final class LifeBlockEntities {
                 setFaultCode(sub.fault());
                 return;
             }
-            MaterialBatch batch = med.get(EarthDataComponents.MATERIAL_BATCH.get());
+            MaterialBatch batch = med.get(EarthCoreComponents.MATERIAL_BATCH.get());
             com.xxsx.earth.lore.api.Grade medGrade = batch != null ? LifeLoreIntegration.toLoreGrade(batch.grade()) : com.xxsx.earth.lore.api.Grade.COMMON;
             double purity = LifeScienceMath.computeCulturePurity(dishSterile, medGrade, level.getRandom().nextDouble() * 0.10D);
             boolean pure = LifeScienceMath.isCulturePure(purity);

@@ -7,7 +7,7 @@
       "all": "earth_life_sciences:bio/cell_biology"
     },
     {
-      "all": "earth_core:che/organic_chemistry"
+      "all": "earth_core:che/matter_basics"
     }
   ],
   "item_requires": [],

@@ -1,8 +1,6 @@
 package com.xxsx.earth.life;
 
-import com.xxsx.earth.core.component.EarthDataComponents;
-import com.xxsx.earth.core.component.Grade;
-import com.xxsx.earth.core.component.PharmaceuticalComponent;
+import com.xxsx.earth.lore.api.Grade;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -359,7 +357,7 @@ public final class LifeItems {
             }
             ItemStack off = serverPlayer.getOffhandItem();
             boolean isPlant = off.is(ItemTags.FLOWERS) || off.is(ItemTags.SAPLINGS) || off.is(ItemTags.LEAVES)
-                    || off.has(EarthDataComponents.HERB.get());
+                    || off.has(EarthLifeSciences.HERB.get());
             if (off.isEmpty() || !isPlant) {
                 serverPlayer.sendOverlayMessage(failMsg("not_a_plant"));
                 return InteractionResult.FAIL;
@@ -770,7 +768,7 @@ public final class LifeItems {
                 serverPlayer.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 100, 0));
                 return InteractionResult.FAIL;
             }
-            PharmaceuticalComponent pharma = stack.getOrDefault(EarthDataComponents.PHARMACEUTICAL.get(),
+            PharmaceuticalComponent pharma = stack.getOrDefault(EarthLifeSciences.PHARMACEUTICAL.get(),
                     new PharmaceuticalComponent(1, drugSlug, Grade.COMMON, 0.90D, 100, PharmaceuticalComponent.Form.TABLET, "", ""));
             if (pharma.form() == PharmaceuticalComponent.Form.INJECTION && pharma.purity() < 0.95D) {
                 serverPlayer.sendOverlayMessage(failMsg("contaminated"));

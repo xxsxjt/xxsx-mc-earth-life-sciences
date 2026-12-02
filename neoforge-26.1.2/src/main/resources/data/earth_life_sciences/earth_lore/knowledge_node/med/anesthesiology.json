@@ -4,7 +4,7 @@
   "gate": "hard",
   "requires": [
     {
-      "all": "earth_core:med/anesthesia_basics"
+      "all": "earth_core:som/human_physiology_anchor"
     },
     {
       "all": "earth_life_sciences:med/physiology"
