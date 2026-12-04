@@ -10,10 +10,10 @@
     ],
     "key": {
       "G": "earth_life_sciences:gene_sequencer",
-      "O": "earth_core:optical_glass",
+      "O": "minecraft:tinted_glass",
       "P": "earth_life_sciences:pcr_cycler",
-      "S": "earth_core:steel",
-      "C": "earth_core:plc_controller"
+      "S": "minecraft:iron_ingot",
+      "C": "minecraft:comparator"
     },
     "result": {
       "id": "earth_life_sciences:gene_editor",

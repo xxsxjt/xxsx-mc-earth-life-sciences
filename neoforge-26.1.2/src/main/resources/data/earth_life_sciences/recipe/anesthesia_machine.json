@@ -10,9 +10,9 @@
     ],
     "key": {
       "G": "minecraft:glass",
-      "C": "earth_core:copper_power_cable",
+      "C": "minecraft:lightning_rod",
       "B": "minecraft:bucket",
-      "S": "earth_core:steel"
+      "S": "minecraft:iron_ingot"
     },
     "result": {
       "id": "earth_life_sciences:anesthesia_machine",

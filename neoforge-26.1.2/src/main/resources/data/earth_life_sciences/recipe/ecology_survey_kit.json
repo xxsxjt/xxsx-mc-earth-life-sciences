@@ -5,8 +5,8 @@
     "type": "minecraft:crafting_shapeless",
     "ingredients": [
       "earth_life_sciences:field_guide",
-      "earth_core:survey_stake",
-      "earth_core:survey_stake",
+      "minecraft:stick",
+      "minecraft:stick",
       "minecraft:spyglass"
     ],
     "result": {

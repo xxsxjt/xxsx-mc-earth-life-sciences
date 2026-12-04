@@ -9,11 +9,11 @@
       "SSS"
     ],
     "key": {
-      "G": "earth_core:optical_glass",
+      "G": "minecraft:tinted_glass",
       "M": "earth_life_sciences:microscope",
-      "C": "earth_core:copper_power_cable",
-      "P": "earth_core:plc_controller",
-      "S": "earth_core:steel"
+      "C": "minecraft:lightning_rod",
+      "P": "minecraft:comparator",
+      "S": "minecraft:iron_ingot"
     },
     "result": {
       "id": "earth_life_sciences:gene_sequencer",

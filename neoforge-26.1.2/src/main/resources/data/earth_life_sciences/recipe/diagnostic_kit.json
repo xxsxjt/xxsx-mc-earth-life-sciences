@@ -6,7 +6,7 @@
     "ingredients": [
       "earth_life_sciences:stethoscope",
       "earth_life_sciences:clinical_thermometer",
-      "earth_core:medical_kit"
+      "minecraft:golden_apple"
     ],
     "result": {
       "id": "earth_life_sciences:diagnostic_kit",

@@ -26,11 +26,11 @@
         "count": 4
       },
       {
-        "ingredient": "earth_core:ethanol",
+        "ingredient": "minecraft:glass_bottle",
         "count": 4
       },
       {
-        "ingredient": "earth_core:sodium_bicarbonate",
+        "ingredient": "minecraft:calcite",
         "count": 2
       }
     ],

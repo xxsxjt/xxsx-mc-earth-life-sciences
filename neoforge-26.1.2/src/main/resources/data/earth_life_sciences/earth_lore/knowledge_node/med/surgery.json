@@ -15,7 +15,7 @@
   ],
   "item_requires": [
     {
-      "made": "earth_core:scalpel"
+      "made": "minecraft:shears"
     }
   ],
   "unlocks": [
@@ -36,15 +36,15 @@
   "research": {
     "items": [
       {
-        "ingredient": "earth_core:suture_thread",
+        "ingredient": "minecraft:string",
         "count": 4
       },
       {
-        "ingredient": "earth_core:scalpel",
+        "ingredient": "minecraft:shears",
         "count": 1
       },
       {
-        "ingredient": "earth_core:forceps",
+        "ingredient": "minecraft:iron_nugget",
         "count": 1
       }
     ],

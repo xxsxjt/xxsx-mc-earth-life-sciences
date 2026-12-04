@@ -7,7 +7,7 @@
   ],
   "key": {
     "S": "minecraft:slime_ball",
-    "I": "earth_core:steel"
+    "I": "minecraft:iron_ingot"
   },
   "result": {
     "id": "earth_life_sciences:stethoscope",

@@ -16,7 +16,7 @@
   "research": {
     "items": [
       {
-        "ingredient": "earth_core:lead",
+        "ingredient": "minecraft:deepslate",
         "count": 16
       },
       {
@@ -24,7 +24,7 @@
         "count": 8
       },
       {
-        "ingredient": "earth_core:copper_power_cable",
+        "ingredient": "minecraft:lightning_rod",
         "count": 8
       }
     ],

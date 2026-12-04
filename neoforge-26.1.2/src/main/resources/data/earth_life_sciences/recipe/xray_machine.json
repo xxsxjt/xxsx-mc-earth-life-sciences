@@ -6,10 +6,10 @@
     "LSL"
   ],
   "key": {
-    "L": "earth_core:lead",
-    "C": "earth_core:copper_power_cable",
+    "L": "minecraft:deepslate",
+    "C": "minecraft:lightning_rod",
     "G": "minecraft:glass",
-    "S": "earth_core:steel"
+    "S": "minecraft:iron_ingot"
   },
   "result": {
     "id": "earth_life_sciences:xray_machine",

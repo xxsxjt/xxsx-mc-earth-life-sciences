@@ -9,8 +9,8 @@
       "SSS"
     ],
     "key": {
-      "S": "earth_core:steel",
-      "C": "earth_core:copper_power_cable",
+      "S": "minecraft:iron_ingot",
+      "C": "minecraft:lightning_rod",
       "R": "minecraft:redstone",
       "H": "minecraft:heavy_weighted_pressure_plate"
     },

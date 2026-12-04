@@ -1,9 +1,9 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    "earth_core:kelp",
-    "earth_core:kelp",
-    "earth_core:glucose",
+    "minecraft:kelp",
+    "minecraft:kelp",
+    "minecraft:sugar",
     "minecraft:water_bucket"
   ],
   "result": {

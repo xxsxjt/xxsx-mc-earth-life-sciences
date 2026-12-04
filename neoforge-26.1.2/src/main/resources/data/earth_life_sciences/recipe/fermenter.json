@@ -6,9 +6,9 @@
     "SCS"
   ],
   "key": {
-    "S": "earth_core:steel",
+    "S": "minecraft:iron_ingot",
     "G": "minecraft:glass",
-    "C": "earth_core:copper_power_cable"
+    "C": "minecraft:lightning_rod"
   },
   "result": {
     "id": "earth_life_sciences:fermenter",

@@ -6,7 +6,7 @@
     "SRS"
   ],
   "key": {
-    "S": "earth_core:steel",
+    "S": "minecraft:iron_ingot",
     "R": "minecraft:redstone",
     "P": "minecraft:piston"
   },

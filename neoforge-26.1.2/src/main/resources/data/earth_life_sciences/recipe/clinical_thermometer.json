@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
     "minecraft:glass",
-    "earth_core:ethanol"
+    "minecraft:glass_bottle"
   ],
   "result": {
     "id": "earth_life_sciences:clinical_thermometer",

@@ -4,12 +4,12 @@
   "recipe": {
     "type": "minecraft:crafting_shapeless",
     "ingredients": [
-      "earth_core:scalpel",
-      "earth_core:forceps",
-      "earth_core:suture_thread",
-      "earth_core:suture_thread",
-      "earth_core:suture_thread",
-      "earth_core:suture_thread",
+      "minecraft:shears",
+      "minecraft:iron_nugget",
+      "minecraft:string",
+      "minecraft:string",
+      "minecraft:string",
+      "minecraft:string",
       "minecraft:leather"
     ],
     "result": {

@@ -6,9 +6,9 @@
     "SBS"
   ],
   "key": {
-    "L": "earth_core:optical_glass",
-    "B": "earth_core:brass",
-    "S": "earth_core:steel"
+    "L": "minecraft:tinted_glass",
+    "B": "minecraft:gold_nugget",
+    "S": "minecraft:iron_ingot"
   },
   "result": {
     "id": "earth_life_sciences:microscope",

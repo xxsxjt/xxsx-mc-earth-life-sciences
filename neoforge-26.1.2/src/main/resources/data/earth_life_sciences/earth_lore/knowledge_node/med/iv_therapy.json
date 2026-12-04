@@ -29,11 +29,11 @@
   "research": {
     "items": [
       {
-        "ingredient": "earth_core:saline_solution",
+        "ingredient": "minecraft:glass_bottle",
         "count": 4
       },
       {
-        "ingredient": "earth_core:glucose_injection",
+        "ingredient": "minecraft:glistering_melon_slice",
         "count": 2
       }
     ],
