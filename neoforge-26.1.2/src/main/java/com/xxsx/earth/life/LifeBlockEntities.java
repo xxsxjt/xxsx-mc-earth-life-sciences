@@ -41,6 +41,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -511,7 +512,7 @@ public final class LifeBlockEntities {
                 adjFermenter.drainBroth(LifeScienceMath.CENTRIFUGE_MB_PER_CYCLE);
                 ItemStack carbon = be.items.get(0);
                 boolean hasCarbon = !carbon.isEmpty()
-                        && "earth_core:activated_carbon".equals(BuiltInRegistries.ITEM.getKey(carbon.getItem()).toString());
+                        && LifeSurvivalCompat.isCarbonPurifier(BuiltInRegistries.ITEM.getKey(carbon.getItem()).toString());
                 if (hasCarbon) {
                     carbon.shrink(1);
                 }
@@ -1030,8 +1031,9 @@ public final class LifeBlockEntities {
         private static LivingEntity findPatientNearSickbed(ServerLevel level, BlockPos pos) {
             boolean hasBed = false;
             for (Direction dir : Direction.values()) {
-                Identifier id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos.relative(dir)).getBlock());
-                if ("earth_core:sickbed".equals(id.toString())) {
+                var blk = level.getBlockState(pos.relative(dir)).getBlock();
+                Identifier id = BuiltInRegistries.BLOCK.getKey(blk);
+                if (LifeSurvivalCompat.isClinicalStationBlock(id.toString(), blk instanceof BedBlock)) {
                     hasBed = true;
                     break;
                 }
@@ -1090,14 +1092,11 @@ public final class LifeBlockEntities {
             if (be.agentTicks <= 0) {
                 ItemStack in = be.items.get(0);
                 String inId = BuiltInRegistries.ITEM.getKey(in.getItem()).toString();
-                if ("earth_core:nitrous_oxide".equals(inId)) {
+                var fuelOpt = LifeSurvivalCompat.resolveAnesthesiaFuel(inId);
+                if (fuelOpt.isPresent()) {
                     in.shrink(1);
-                    be.agent = "nitrous_oxide";
-                    be.agentTicks = 1200;
-                } else if ("earth_core:diethyl_ether".equals(inId)) {
-                    in.shrink(1);
-                    be.agent = "diethyl_ether";
-                    be.agentTicks = 2400;
+                    be.agent = fuelOpt.get().agentId();
+                    be.agentTicks = fuelOpt.get().ticks();
                 } else {
                     be.agent = "none";
                     be.setFaultCode("no_agent");

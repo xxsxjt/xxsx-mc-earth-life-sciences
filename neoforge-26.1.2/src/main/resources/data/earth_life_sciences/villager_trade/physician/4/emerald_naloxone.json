@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 7.0
+  },
+  "gives": {
+    "id": "earth_life_sciences:naloxone",
+    "count": 2
+  },
+  "max_uses": 10.0,
+  "reputation_discount": 0.05,
+  "xp": 15.0
+}

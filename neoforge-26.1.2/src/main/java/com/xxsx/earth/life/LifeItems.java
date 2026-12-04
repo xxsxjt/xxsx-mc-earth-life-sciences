@@ -31,6 +31,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -314,12 +315,7 @@ public final class LifeItems {
             }
             ItemStack off = serverPlayer.getOffhandItem();
             Identifier offId = BuiltInRegistries.ITEM.getKey(off.getItem());
-            String sourceKey = "";
-            if ("earth_core:milk".equals(offId.toString())) {
-                sourceKey = "milk";
-            } else if ("earth_core:yeast".equals(offId.toString())) {
-                sourceKey = "yeast";
-            }
+            String sourceKey = LifeSurvivalCompat.resolveMicrobeSampleSource(offId.toString());
             if (sourceKey.isEmpty()) {
                 serverPlayer.sendOverlayMessage(failMsg("not_sampleable"));
                 return InteractionResult.FAIL;
@@ -718,7 +714,7 @@ public final class LifeItems {
         public static InteractionResult vaccinate(ServerPlayer doctor, ItemStack vaccine, LivingEntity target) {
             ItemStack off = doctor.getOffhandItem();
             Identifier offId = BuiltInRegistries.ITEM.getKey(off.getItem());
-            if (!"earth_core:syringe".equals(offId.toString())) {
+            if (!LifeSurvivalCompat.isSyringeDeliveryItem(offId.toString())) {
                 doctor.sendOverlayMessage(failMsg("no_syringe"));
                 return InteractionResult.FAIL;
             }
@@ -892,8 +888,9 @@ public final class LifeItems {
         for (int dx = -3; dx <= 3; dx++) {
             for (int dy = -2; dy <= 2; dy++) {
                 for (int dz = -3; dz <= 3; dz++) {
-                    Identifier id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(center.offset(dx, dy, dz)).getBlock());
-                    if ("earth_core:operating_table".equals(id.toString())) {
+                    var blk = level.getBlockState(center.offset(dx, dy, dz)).getBlock();
+                    Identifier id = BuiltInRegistries.BLOCK.getKey(blk);
+                    if (LifeSurvivalCompat.isClinicalStationBlock(id.toString(), blk instanceof BedBlock)) {
                         return true;
                     }
                 }

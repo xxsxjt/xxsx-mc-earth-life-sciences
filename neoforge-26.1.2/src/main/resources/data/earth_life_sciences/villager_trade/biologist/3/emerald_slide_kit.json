@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 4.0
+  },
+  "gives": {
+    "id": "earth_life_sciences:slide_kit",
+    "count": 2
+  },
+  "max_uses": 12.0,
+  "reputation_discount": 0.05,
+  "xp": 10.0
+}

@@ -10,9 +10,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Villager.class)
 abstract class LifeVillagerMixin {
-    @Inject(method = "updateTrades", at = @At("HEAD"))
+    @Inject(method = "updateTrades", at = @At("TAIL"))
     private void earthLifeSciences$addProfessionTrades(ServerLevel level, CallbackInfo ci) {
         Villager self = (Villager) (Object) this;
-        LifeEvents.addProfessionTrades(self, self.getVillagerData().level());
+        if (self.getOffers().isEmpty()) {
+            LifeEvents.addProfessionTrades(self, self.getVillagerData().level());
+        }
     }
 }

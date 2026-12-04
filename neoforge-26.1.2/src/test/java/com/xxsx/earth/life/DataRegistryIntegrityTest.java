@@ -172,4 +172,45 @@ class DataRegistryIntegrityTest {
             }
         }
     }
+
+    @Test
+    void allNativeVillagerTradeSetsResolveToValidTrades() throws IOException {
+        Set<String> ownItems = ownIds("items");
+        Path tradeSetDir = resourcesRoot().resolve("data/" + MODID + "/trade_set");
+        assertTrue(Files.isDirectory(tradeSetDir), "Missing native trade_set directory for " + MODID);
+        List<String> errors = new ArrayList<>();
+        int checkedSets = 0;
+        try (Stream<Path> s = Files.walk(tradeSetDir)) {
+            for (Path p : s.filter(f -> f.toString().endsWith(".json")).toList()) {
+                checkedSets++;
+                JsonObject ts = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+                String tagRef = ts.get("trades").getAsString();
+                assertTrue(tagRef.startsWith("#" + MODID + ":"), "Unexpected trade tag ref: " + tagRef);
+                String tagRel = tagRef.substring(MODID.length() + 2);
+                Path tagFile = resourcesRoot().resolve("data/" + MODID + "/tags/villager_trade/" + tagRel + ".json");
+                if (!Files.isRegularFile(tagFile)) {
+                    errors.add("Missing trade tag file: " + tagFile);
+                    continue;
+                }
+                JsonArray values = JsonParser.parseString(Files.readString(tagFile)).getAsJsonObject().getAsJsonArray("values");
+                if (values == null || values.isEmpty()) {
+                    errors.add("Empty trade tag: " + tagFile);
+                    continue;
+                }
+                for (JsonElement v : values) {
+                    String tradeId = v.getAsString();
+                    String tradeRel = tradeId.substring(MODID.length() + 1);
+                    Path vtFile = resourcesRoot().resolve("data/" + MODID + "/villager_trade/" + tradeRel + ".json");
+                    if (!Files.isRegularFile(vtFile)) {
+                        errors.add("Missing villager_trade file: " + vtFile);
+                        continue;
+                    }
+                    JsonObject vt = JsonParser.parseString(Files.readString(vtFile)).getAsJsonObject();
+                    checkElement(vtFile.getFileName().toString(), "", vt, ownItems, errors);
+                }
+            }
+        }
+        assertTrue(checkedSets >= 10, "Expected at least 10 profession level trade_sets, got " + checkedSets);
+        assertTrue(errors.isEmpty(), "Invalid villager trade_set data: " + errors);
+    }
 }

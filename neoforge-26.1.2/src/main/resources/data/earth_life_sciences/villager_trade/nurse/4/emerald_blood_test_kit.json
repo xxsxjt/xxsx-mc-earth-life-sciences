@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 3.0
+  },
+  "gives": {
+    "id": "earth_life_sciences:blood_test_kit",
+    "count": 2
+  },
+  "max_uses": 12.0,
+  "reputation_discount": 0.05,
+  "xp": 15.0
+}

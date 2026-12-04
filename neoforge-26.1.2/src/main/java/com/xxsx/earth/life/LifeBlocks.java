@@ -373,14 +373,10 @@ public final class LifeBlocks {
                 return InteractionResult.FAIL;
             }
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-            if ("earth_core:nitrous_oxide".equals(id)) {
+            var fuelOpt = LifeSurvivalCompat.resolveAnesthesiaFuel(id);
+            if (fuelOpt.isPresent()) {
                 stack.shrink(1);
-                amBe.loadAgent("nitrous_oxide", 1200);
-                return InteractionResult.SUCCESS;
-            }
-            if ("earth_core:diethyl_ether".equals(id)) {
-                stack.shrink(1);
-                amBe.loadAgent("diethyl_ether", 2400);
+                amBe.loadAgent(fuelOpt.get().agentId(), fuelOpt.get().ticks());
                 return InteractionResult.SUCCESS;
             }
             return super.useWithoutItem(state, level, pos, player, hit);
