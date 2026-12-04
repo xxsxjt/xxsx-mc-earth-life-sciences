@@ -13,10 +13,12 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.anti_ad.mc.ipn.api.IPNPlayerSideOnly;
 
 /**
  * Container menus for the 9 blocks that register a menu in Earth: Life Sciences (16 册 §3–§4).
  */
+@IPNPlayerSideOnly
 public class LifeMenus extends AbstractContainerMenu {
     private final Container container;
     private final ContainerData data;

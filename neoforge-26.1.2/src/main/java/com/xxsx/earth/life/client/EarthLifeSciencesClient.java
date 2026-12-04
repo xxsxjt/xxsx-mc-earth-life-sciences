@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import org.anti_ad.mc.ipn.api.IPNPlayerSideOnly;
 
 public final class EarthLifeSciencesClient {
     private EarthLifeSciencesClient() {
@@ -42,6 +43,7 @@ public final class EarthLifeSciencesClient {
         event.register(model, EarthLifeSciences.FERMENTATION_BROTH_SOURCE.get(), EarthLifeSciences.FERMENTATION_BROTH_FLOWING.get());
     }
 
+    @IPNPlayerSideOnly
     public static final class LifeMachineScreen extends AbstractContainerScreen<LifeMenus> {
         public LifeMachineScreen(LifeMenus menu, Inventory inventory, Component title) {
             super(menu, inventory, title);

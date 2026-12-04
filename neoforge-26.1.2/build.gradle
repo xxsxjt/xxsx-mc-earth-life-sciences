@@ -3,11 +3,17 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '0.2.0'
+version = '0.2.1'
 group = 'com.xxsx.earth.life'
 base.archivesName = 'earth-life-sciences-neoforge-26.1.2'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+sourceSets {
+    ipnApi {
+        java.srcDir 'src/ipnApi/java'
+    }
+}
 
 neoForge {
     version = '26.1.2.124'
@@ -56,6 +62,9 @@ dependencies {
         '../../xxsx-mc-earth-lore/neoforge-26.1.2/build/libs/earth-lore-neoforge-26.1.2-beta.jar',
         '/app/applet/deliverables/earth-lore-neoforge-26.1.2-beta.jar'
     ]))
+    compileOnly sourceSets.ipnApi.output
+    testCompileOnly sourceSets.ipnApi.output
+    testRuntimeOnly sourceSets.ipnApi.output
     compileOnly 'mezz.jei:jei-26.1.2-common-api:29.53.0.112'
     compileOnly 'mezz.jei:jei-26.1.2-neoforge-api:29.53.0.112'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
