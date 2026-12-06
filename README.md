@@ -1,9 +1,18 @@
-# Earth: Life Sciences (地球：生命科学)
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-Minecraft 26.1.2 (NeoForge) 地球系列学科扩展：生物学（BIO）与医学（MED）。
+# Earth: Life Sciences (`earth_life_sciences`)
 
-- Mod ID: `earth_life_sciences`
-- 版本: `0.1.0`
-- 强依赖: `earth_lore` (`[0.1.0,)`), `earth_core` (`[0.2.0,)`)
-- 可选联动: `earth_human` (`[0.6.0,)`)
+Minecraft `26.1.2` (NeoForge) Earth-series discipline expansion covering **Biology (`BIO`)** and **Advanced Medicine (`MED`)**.
 
+- **Mod ID**: `earth_life_sciences`
+- **Version**: `0.1.0`
+- **Required Dependencies**: `earth_lore` (`[0.1.0,)`), `earth_core` (`[0.2.0,)`)
+- **Optional Integration**: `earth_human` (`[0.6.0,)`)
+
+## Governance & Compliance
+
+- [NOTICE.md](./NOTICE.md) — Original authorship, public API/format references & non-affiliation notice
+- [CONTRIBUTING.md](./CONTRIBUTING.md) — Contribution & bilingual documentation guidelines
+- [SECURITY.md](./SECURITY.md) — Security policy & issue reporting
+- [CHANGELOG.md](./CHANGELOG.md) — Version history
+- [LICENSE](./LICENSE) — GNU AGPLv3
