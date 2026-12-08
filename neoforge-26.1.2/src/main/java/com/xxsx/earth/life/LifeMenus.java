@@ -97,6 +97,10 @@ public class LifeMenus extends AbstractContainerMenu {
         return pos;
     }
 
+    public int slotCount() {
+        return slotCount;
+    }
+
     public static LifeMenus createIncubator(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
         return new LifeMenus(EarthLifeSciences.INCUBATOR_MENU.get(), id, inv, 4, 4, buf);
     }

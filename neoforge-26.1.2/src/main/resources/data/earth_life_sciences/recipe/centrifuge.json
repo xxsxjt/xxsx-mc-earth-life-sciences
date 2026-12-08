@@ -7,7 +7,7 @@
   ],
   "key": {
     "S": "minecraft:iron_ingot",
-    "R": "minecraft:redstone",
+    "R": "minecraft:copper_ingot",
     "P": "minecraft:piston"
   },
   "result": {

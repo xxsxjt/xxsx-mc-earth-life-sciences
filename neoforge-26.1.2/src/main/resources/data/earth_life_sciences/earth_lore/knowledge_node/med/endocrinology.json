@@ -14,12 +14,6 @@
   "unlocks": [
     {
       "item": "earth_life_sciences:insulin"
-    },
-    {
-      "item": "earth_life_sciences:thyroxine"
-    },
-    {
-      "item": "earth_life_sciences:corticosteroid"
     }
   ],
   "literature": [

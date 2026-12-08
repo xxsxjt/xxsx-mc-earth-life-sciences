@@ -11,7 +11,7 @@
     "key": {
       "S": "minecraft:iron_ingot",
       "C": "minecraft:lightning_rod",
-      "R": "minecraft:redstone",
+      "R": "minecraft:copper_ingot",
       "H": "minecraft:heavy_weighted_pressure_plate"
     },
     "result": {

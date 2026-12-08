@@ -4,9 +4,11 @@ import com.xxsx.earth.life.EarthLifeSciences;
 import com.xxsx.earth.life.LifeMenus;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
@@ -14,6 +16,9 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import org.anti_ad.mc.ipn.api.IPNPlayerSideOnly;
 
 public final class EarthLifeSciencesClient {
+    public static final Identifier MACHINE_GUI_TEXTURE =
+            EarthLifeSciences.id("textures/gui/life_machine_gui.png");
+
     private EarthLifeSciencesClient() {
     }
 
@@ -47,20 +52,39 @@ public final class EarthLifeSciencesClient {
     public static final class LifeMachineScreen extends AbstractContainerScreen<LifeMenus> {
         public LifeMachineScreen(LifeMenus menu, Inventory inventory, Component title) {
             super(menu, inventory, title);
-            
         }
 
         @Override
         public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
             super.extractBackground(g, mouseX, mouseY, delta);
-            g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFFE9ECEE);
-            g.fill(leftPos + 2, topPos + 2, leftPos + imageWidth - 2, topPos + imageHeight - 2, 0xFFD8DEE3);
-            int progW = (int) (60.0F * menu.progress() / Math.max(1, menu.maxProgress()));
-            g.fill(leftPos + 105, topPos + 32, leftPos + 165, topPos + 40, 0xFF8C96A0);
-            g.fill(leftPos + 105, topPos + 32, leftPos + 105 + Math.min(60, progW), topPos + 40, 0xFF4FAF4F);
-            int enW = (int) (60.0F * menu.energy() / Math.max(1, menu.maxEnergy()));
-            g.fill(leftPos + 105, topPos + 48, leftPos + 165, topPos + 56, 0xFF8C96A0);
-            g.fill(leftPos + 105, topPos + 48, leftPos + 105 + Math.min(60, enW), topPos + 56, 0xFFD23C48);
+            // Main 176x166 Vanilla+ frosted clinical-botanical container background
+            g.blit(RenderPipelines.GUI_TEXTURED, MACHINE_GUI_TEXTURE,
+                    leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
+
+            // Render crisp 18x18 recessed Vanilla slot frames for this machine's active slots
+            int count = menu.slotCount();
+            for (int i = 0; i < count; i++) {
+                int col = i % 3;
+                int row = i / 3;
+                int sx = leftPos + 44 + col * 26 - 1;
+                int sy = topPos + 22 + row * 24 - 1;
+                g.blit(RenderPipelines.GUI_TEXTURED, MACHINE_GUI_TEXTURE,
+                        sx, sy, 176.0F, 16.0F, 18, 18, 256, 256);
+            }
+
+            // Animated emerald progress bar inside recessed track (129, 31, 36x6)
+            int progW = Math.min(36, Math.max(0, (int) (36.0F * menu.progress() / Math.max(1, menu.maxProgress()))));
+            if (progW > 0) {
+                g.blit(RenderPipelines.GUI_TEXTURED, MACHINE_GUI_TEXTURE,
+                        leftPos + 129, topPos + 31, 176.0F, 0.0F, progW, 6, 256, 256);
+            }
+
+            // Animated crimson-copper EOU power bar inside recessed track (129, 51, 36x6)
+            int enW = Math.min(36, Math.max(0, (int) (36.0F * menu.energy() / Math.max(1, menu.maxEnergy()))));
+            if (enW > 0) {
+                g.blit(RenderPipelines.GUI_TEXTURED, MACHINE_GUI_TEXTURE,
+                        leftPos + 129, topPos + 51, 176.0F, 8.0F, enW, 6, 256, 256);
+            }
         }
     }
 }

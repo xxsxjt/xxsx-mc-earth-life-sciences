@@ -17,11 +17,7 @@
     }
   ],
   "item_requires": [],
-  "unlocks": [
-    {
-      "item": "earth_life_sciences:chemotherapy_agent"
-    }
-  ],
+  "unlocks": [],
   "literature": [
     "notes"
   ],

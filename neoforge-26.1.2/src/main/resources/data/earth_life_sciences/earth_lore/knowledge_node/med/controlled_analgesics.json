@@ -8,17 +8,7 @@
     }
   ],
   "item_requires": [],
-  "unlocks": [
-    {
-      "item": "earth_life_sciences:morphine"
-    },
-    {
-      "item": "earth_life_sciences:codeine"
-    },
-    {
-      "item": "earth_life_sciences:fentanyl"
-    }
-  ],
+  "unlocks": [],
   "literature": [
     "notes"
   ],

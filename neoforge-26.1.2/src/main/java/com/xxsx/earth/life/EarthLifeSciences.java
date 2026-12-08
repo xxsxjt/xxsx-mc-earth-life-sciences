@@ -275,33 +275,15 @@ public final class EarthLifeSciences {
             regItem("attenuated_vaccine", LifeItems.AttenuatedVaccineItem::new, p -> p.stacksTo(16).component(SPECIMEN.get(),
                     new LifeComponents.SpecimenData("tetanus", "vaccine", true)));
 
-    // ---- Advanced Pharmaceutical Drugs (26 items from catalog/medicine.md owner: life) ----
+    // ---- Advanced Pharmaceutical Drugs (8 playable obtainable drugs — 18 unlinked shells quarantined per §7.5) ----
     public static final DeferredItem<LifeItems.LifeDrugItem> PENICILLIN = regDrug("penicillin", "antibiotic", false, false);
     public static final DeferredItem<LifeItems.LifeDrugItem> STREPTOMYCIN = regDrug("streptomycin", "antibiotic", false, false);
     public static final DeferredItem<LifeItems.LifeDrugItem> TETRACYCLINE = regDrug("tetracycline", "antibiotic", false, false);
     public static final DeferredItem<LifeItems.LifeDrugItem> CHLORAMPHENICOL = regDrug("chloramphenicol", "antibiotic", false, false);
     public static final DeferredItem<LifeItems.LifeDrugItem> VANCOMYCIN = regDrug("vancomycin", "antibiotic", false, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> ANTIFUNGAL_AGENT = regDrug("antifungal_agent", "antifungal", false, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> ANTIVIRAL_AGENT = regDrug("antiviral_agent", "antiviral", false, false);
     public static final DeferredItem<LifeItems.LifeDrugItem> LIDOCAINE = regDrug("lidocaine", "anesthetic", false, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> MORPHINE = regDrug("morphine", "analgesic", false, true);
-    public static final DeferredItem<LifeItems.LifeDrugItem> CODEINE = regDrug("codeine", "analgesic", false, true);
-    public static final DeferredItem<LifeItems.LifeDrugItem> FENTANYL = regDrug("fentanyl", "analgesic", false, true);
     public static final DeferredItem<LifeItems.LifeDrugItem> NALOXONE = regDrug("naloxone", "naloxone", false, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> MUSCLE_RELAXANT = regDrug("muscle_relaxant", "anesthetic", false, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> ANTIHYPERTENSIVE = regDrug("antihypertensive", "chronic", true, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> ANTIDIABETIC = regDrug("antidiabetic", "chronic", true, false);
     public static final DeferredItem<LifeItems.LifeDrugItem> INSULIN = regDrug("insulin", "chronic", true, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> THYROXINE = regDrug("thyroxine", "chronic", true, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> CORTICOSTEROID = regDrug("corticosteroid", "chronic", true, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> ANTICOAGULANT = regDrug("anticoagulant", "chronic", true, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> STATIN = regDrug("statin", "chronic", true, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> BRONCHODILATOR = regDrug("bronchodilator", "chronic", true, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> ANTICONVULSANT = regDrug("anticonvulsant", "chronic", true, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> ANTIDEPRESSANT = regDrug("antidepressant", "chronic", true, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> ANTIPSYCHOTIC = regDrug("antipsychotic", "chronic", true, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> CHEMOTHERAPY_AGENT = regDrug("chemotherapy_agent", "chronic", true, false);
-    public static final DeferredItem<LifeItems.LifeDrugItem> IMMUNOSUPPRESSANT = regDrug("immunosuppressant", "chronic", true, false);
 
     // ---- Villager POI & Professions (BB-01 physician, BB-02 biologist, BB-03 nurse) ----
     private static Int2ObjectMap<ResourceKey<TradeSet>> tradeSetsFor(String profession) {

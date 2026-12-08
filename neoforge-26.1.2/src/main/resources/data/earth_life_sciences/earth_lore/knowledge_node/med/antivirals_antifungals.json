@@ -11,14 +11,7 @@
     }
   ],
   "item_requires": [],
-  "unlocks": [
-    {
-      "item": "earth_life_sciences:antifungal_agent"
-    },
-    {
-      "item": "earth_life_sciences:antiviral_agent"
-    }
-  ],
+  "unlocks": [],
   "literature": [
     "notes"
   ],

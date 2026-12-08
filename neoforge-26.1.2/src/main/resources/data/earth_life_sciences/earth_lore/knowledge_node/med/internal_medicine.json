@@ -11,26 +11,7 @@
     }
   ],
   "item_requires": [],
-  "unlocks": [
-    {
-      "item": "earth_life_sciences:antihypertensive"
-    },
-    {
-      "item": "earth_life_sciences:antidiabetic"
-    },
-    {
-      "item": "earth_life_sciences:statin"
-    },
-    {
-      "item": "earth_life_sciences:anticoagulant"
-    },
-    {
-      "item": "earth_life_sciences:bronchodilator"
-    },
-    {
-      "item": "earth_life_sciences:anticonvulsant"
-    }
-  ],
+  "unlocks": [],
   "literature": [
     "notes"
   ],
