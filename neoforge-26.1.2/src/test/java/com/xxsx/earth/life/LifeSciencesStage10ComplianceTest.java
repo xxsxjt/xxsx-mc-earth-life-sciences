@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Enforces Earth Series §7.1–§7.5 release purity, GUI, JEI, BadMat, lang, and obtainability gates for v0.2.4.
+ * Enforces Earth Series §7.1–§7.5 release purity, GUI, JEI, BadMat, lang, and obtainability gates for v0.4.0.
  */
 class LifeSciencesStage10ComplianceTest {
 
@@ -25,8 +25,8 @@ class LifeSciencesStage10ComplianceTest {
     void versionSyncedTo024() throws IOException {
         String gradle = Files.readString(Path.of("build.gradle"), StandardCharsets.UTF_8);
         String toml = Files.readString(Path.of("src/main/resources/META-INF/neoforge.mods.toml"), StandardCharsets.UTF_8);
-        assertTrue(gradle.contains("version = '0.2.4'"), "build.gradle must be 0.2.4");
-        assertTrue(toml.contains("version=\"0.2.4\""), "neoforge.mods.toml must be 0.2.4");
+        assertTrue(gradle.contains("version = '0.4.0'"), "build.gradle must be 0.4.0");
+        assertTrue(toml.contains("version=\"0.4.0\""), "neoforge.mods.toml must be 0.4.0");
     }
 
     @Test

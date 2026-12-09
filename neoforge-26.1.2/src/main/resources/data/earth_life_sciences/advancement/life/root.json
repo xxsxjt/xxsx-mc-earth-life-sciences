@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "earth_life_sciences:clinic_desk"
+    },
+    "title": {
+      "translate": "advancement.earth_life_sciences.root.title"
+    },
+    "description": {
+      "translate": "advancement.earth_life_sciences.root.desc"
+    },
+    "frame": "task",
+    "background": "minecraft:block/quartz_block_bottom",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "earth_life_sciences:clinic_desk"
+          }
+        ]
+      }
+    }
+  }
+}

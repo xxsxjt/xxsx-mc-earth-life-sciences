@@ -15,7 +15,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -69,7 +76,51 @@ public final class LifeBlocks {
         }
 
         @Override
+        public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+            if (random.nextInt(5) == 0) {
+                if (this instanceof FermenterBlock || this instanceof BreedingStationBlock) {
+                    level.addParticle(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.3 + random.nextDouble() * 0.4, pos.getY() + 0.85, pos.getZ() + 0.3 + random.nextDouble() * 0.4, 0, 0.02, 0);
+                } else if (this instanceof GeneSequencerBlock || this instanceof GeneEditorBlock || this instanceof XrayMachineBlock) {
+                    level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.3 + random.nextDouble() * 0.4, pos.getY() + 0.9, pos.getZ() + 0.3 + random.nextDouble() * 0.4, 0, 0.015, 0);
+                } else if (this instanceof IncubatorBlock || this instanceof PcrCyclerBlock) {
+                    level.addParticle(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 0, 0.02, 0);
+                }
+            }
+        }
+
+        @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+            if (player.isShiftKeyDown()) {
+                if (!level.isClientSide() && level instanceof ServerLevel sl) {
+                    if (this instanceof ClinicDeskBlock || this instanceof AnesthesiaMachineBlock || this instanceof XrayMachineBlock) {
+                        player.removeEffect(MobEffects.POISON);
+                        player.removeEffect(MobEffects.WEAKNESS);
+                        player.removeEffect(MobEffects.HUNGER);
+                        player.heal(6.0F);
+                        sl.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.8F, 1.35F);
+                        sl.sendParticles(ParticleTypes.HEART, player.getX(), player.getY() + 1.4D, player.getZ(), 8, 0.4D, 0.3D, 0.4D, 0.02D);
+                        player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.clinical_triage"));
+                        return InteractionResult.SUCCESS;
+                    } else if (this instanceof BreedingStationBlock || this instanceof SeedBankBlock) {
+                        int grown = 0;
+                        for (int dx = -4; dx <= 4; dx++) {
+                            for (int dz = -4; dz <= 4; dz++) {
+                                BlockPos cp = pos.offset(dx, 0, dz);
+                                BlockState cs = sl.getBlockState(cp);
+                                if (cs.getBlock() instanceof BonemealableBlock bb && bb.isValidBonemealTarget(sl, cp, cs)) {
+                                    bb.performBonemeal(sl, sl.getRandom(), cp, cs);
+                                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, cp.getX() + 0.5D, cp.getY() + 0.5D, cp.getZ() + 0.5D, 4, 0.25D, 0.25D, 0.25D, 0.02D);
+                                    grown++;
+                                }
+                            }
+                        }
+                        sl.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.9F, 1.1F);
+                        player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.bio_growth_pulse", grown));
+                        return InteractionResult.SUCCESS;
+                    }
+                }
+                return InteractionResult.SUCCESS;
+            }
             if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
                 return InteractionResult.SUCCESS;
             }

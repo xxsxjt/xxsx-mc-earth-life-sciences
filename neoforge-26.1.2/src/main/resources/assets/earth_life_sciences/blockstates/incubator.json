@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "earth_life_sciences:block/incubator"
+    },
+    "facing=east": {
+      "model": "earth_life_sciences:block/incubator",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "earth_life_sciences:block/incubator",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "earth_life_sciences:block/incubator",
+      "y": 270
     }
   }
 }

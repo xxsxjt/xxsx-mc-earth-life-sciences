@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "earth_life_sciences:block/breeding_station"
+    },
+    "facing=east": {
+      "model": "earth_life_sciences:block/breeding_station",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "earth_life_sciences:block/breeding_station",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "earth_life_sciences:block/breeding_station",
+      "y": 270
     }
   }
 }

@@ -224,5 +224,19 @@
   "jei.earth_life_sciences.category.lab": "生命科学实验加工",
   "jei.earth_life_sciences.info.microbiology": "使用采样工具采集野生微生物样本，配合无菌培养皿与培养基在恒温培养箱（310 K）纯化菌株，送入发酵罐发酵原液，再由相邻离心机提纯青霉素、链霉素、四环素、氯霉素、万古霉素或酶制剂。",
   "jei.earth_life_sciences.info.genetics": "用基因测序仪测定种子基因型，在育种工作站配合骨粉杂交选育，通过 PCR 扩增仪提取目标性状的 DNA 模板，再于基因编辑仪完成定向性状编辑。",
-  "jei.earth_life_sciences.info.clinical": "使用听诊器、体温计、验血套件与诊断工具在诊室工作台记录病历；将输液袋挂在病床旁的输液架上持续输液，并为麻醉机供能以保障无菌外科手术。"
+  "jei.earth_life_sciences.info.clinical": "使用听诊器、体温计、验血套件与诊断工具在诊室工作台记录病历；将输液袋挂在病床旁的输液架上持续输液，并为麻醉机供能以保障无菌外科手术。",
+  "message.earth_life_sciences.clinical_triage": "临床急救：已清除中毒与虚弱状态并恢复 6 点生命值！",
+  "message.earth_life_sciences.bio_growth_pulse": "生物促生脉冲加速了周围 %s 株作物生长！",
+  "advancement.earth_life_sciences.root.title": "临床医学起点",
+  "advancement.earth_life_sciences.root.desc": "摆放诊所诊疗台（潜行右键可进行紧急临床救治）。",
+  "advancement.earth_life_sciences.fermenter.title": "生物发酵罐",
+  "advancement.earth_life_sciences.fermenter.desc": "建造玻璃生物发酵罐以培养抗生素与酶液。",
+  "advancement.earth_life_sciences.incubator.title": "恒温培养箱",
+  "advancement.earth_life_sciences.incubator.desc": "搭建恒温培养箱培育高纯菌株。",
+  "advancement.earth_life_sciences.xray_machine.title": "透视影像",
+  "advancement.earth_life_sciences.xray_machine.desc": "装配 X 光成像诊断机。",
+  "advancement.earth_life_sciences.gene_sequencer.title": "破译双螺旋",
+  "advancement.earth_life_sciences.gene_sequencer.desc": "建造基因测序仪。",
+  "advancement.earth_life_sciences.gene_editor.title": "精准基因编辑",
+  "advancement.earth_life_sciences.gene_editor.desc": "建造洁净室基因编辑工作台。"
 }

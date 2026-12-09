@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "earth_life_sciences:block/centrifuge"
+    },
+    "facing=east": {
+      "model": "earth_life_sciences:block/centrifuge",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "earth_life_sciences:block/centrifuge",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "earth_life_sciences:block/centrifuge",
+      "y": 270
     }
   }
 }

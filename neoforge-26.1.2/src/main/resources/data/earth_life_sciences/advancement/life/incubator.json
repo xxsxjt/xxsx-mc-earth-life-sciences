@@ -1,0 +1,27 @@
+{
+  "display": {
+    "icon": {
+      "id": "earth_life_sciences:incubator"
+    },
+    "title": {
+      "translate": "advancement.earth_life_sciences.incubator.title"
+    },
+    "description": {
+      "translate": "advancement.earth_life_sciences.incubator.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "earth_life_sciences:incubator"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "earth_life_sciences:life/fermenter"
+}

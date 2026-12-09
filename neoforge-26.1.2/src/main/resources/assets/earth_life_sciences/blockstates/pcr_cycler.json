@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "earth_life_sciences:block/pcr_cycler"
+    },
+    "facing=east": {
+      "model": "earth_life_sciences:block/pcr_cycler",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "earth_life_sciences:block/pcr_cycler",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "earth_life_sciences:block/pcr_cycler",
+      "y": 270
     }
   }
 }

@@ -367,7 +367,7 @@ public final class EarthLifeSciences {
     private static <B extends net.minecraft.world.level.block.Block> DeferredBlock<B> regBlock(
             String name, java.util.function.Function<net.minecraft.world.level.block.state.BlockBehaviour.Properties, B> factory) {
         DeferredBlock<B> b = BLOCKS.registerBlock(name, factory,
-                p -> p.mapColor(MapColor.METAL).strength(3.0F).sound(SoundType.METAL));
+                p -> p.mapColor(MapColor.METAL).strength(3.0F).sound(SoundType.METAL).noOcclusion());
         regBlockItem(b);
         return b;
     }

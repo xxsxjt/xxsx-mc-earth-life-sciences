@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "earth_life_sciences:block/fermenter"
+    },
+    "facing=east": {
+      "model": "earth_life_sciences:block/fermenter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "earth_life_sciences:block/fermenter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "earth_life_sciences:block/fermenter",
+      "y": 270
     }
   }
 }

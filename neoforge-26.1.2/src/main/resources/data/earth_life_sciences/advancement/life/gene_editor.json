@@ -1,0 +1,27 @@
+{
+  "display": {
+    "icon": {
+      "id": "earth_life_sciences:gene_editor"
+    },
+    "title": {
+      "translate": "advancement.earth_life_sciences.gene_editor.title"
+    },
+    "description": {
+      "translate": "advancement.earth_life_sciences.gene_editor.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "earth_life_sciences:gene_editor"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "earth_life_sciences:life/gene_sequencer"
+}

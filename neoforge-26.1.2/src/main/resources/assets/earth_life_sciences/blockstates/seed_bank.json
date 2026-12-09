@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "earth_life_sciences:block/seed_bank"
+    },
+    "facing=east": {
+      "model": "earth_life_sciences:block/seed_bank",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "earth_life_sciences:block/seed_bank",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "earth_life_sciences:block/seed_bank",
+      "y": 270
     }
   }
 }
