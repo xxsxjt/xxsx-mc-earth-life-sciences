@@ -6,6 +6,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.Containers;
+import net.minecraft.world.WorldlyContainer;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.InteractionResult;
 
@@ -64,7 +65,38 @@ public final class LifeBlockEntities {
     }
 
     /** Common powered container machine base implementing ElectricEnergyStorage. */
-    public abstract static class PoweredMachineBlockEntity extends BaseContainerBlockEntity implements EnergyStorage {
+    public abstract static class PoweredMachineBlockEntity extends BaseContainerBlockEntity implements EnergyStorage, WorldlyContainer {
+        protected int outputSlotStart() {
+            return items.size() <= 1 ? 0 : items.size() - 1;
+        }
+
+        @Override
+        public int[] getSlotsForFace(Direction side) {
+            int n = items.size();
+            if (n <= 1) return new int[]{0};
+            int outStart = outputSlotStart();
+            if (side == Direction.DOWN) {
+                if (outStart >= n) return new int[0];
+                int[] out = new int[n - outStart];
+                for (int i = 0; i < out.length; i++) out[i] = outStart + i;
+                return out;
+            }
+            int inCount = Math.min(n, outStart);
+            int[] in = new int[inCount];
+            for (int i = 0; i < inCount; i++) in[i] = i;
+            return in;
+        }
+
+        @Override
+        public boolean canPlaceItemThroughFace(int index, ItemStack stack, @Nullable Direction direction) {
+            return direction != Direction.DOWN && index < outputSlotStart();
+        }
+
+        @Override
+        public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {
+            return direction == Direction.DOWN && index >= outputSlotStart();
+        }
+
         protected NonNullList<ItemStack> items;
 
         public ItemStack getDisplayItem() {
@@ -79,6 +111,7 @@ public final class LifeBlockEntities {
         public void syncToClient() {
             if (level != null && !level.isClientSide()) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+                level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
             }
         }
 
@@ -94,11 +127,11 @@ public final class LifeBlockEntities {
         }
 
         @Override
-        public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        public void setChanged() {
+            super.setChanged();
             if (level != null && !level.isClientSide()) {
-                Containers.dropContents(level, pos, items);
+                level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
             }
-            super.preRemoveSideEffects(pos, state);
         }
         protected int progress;
         protected int maxProgress;
@@ -397,6 +430,7 @@ public final class LifeBlockEntities {
 
     /** B-011 fermenter BlockEntity (slots: 0=pure_culture, 1=substrate A, 2=substrate B/output). */
     public static final class FermenterBlockEntity extends PoweredMachineBlockEntity {
+        @Override protected int outputSlotStart() { return items.size(); }
         private int tankMb;
         private String brothProduct = "";
         private double inoculumPurity = 0.85D;
@@ -744,6 +778,7 @@ public final class LifeBlockEntities {
 
     /** B-015 seed_bank BlockEntity (records up to 64 genotypes; never duplicates seeds). */
     public static final class SeedBankBlockEntity extends PoweredMachineBlockEntity {
+        @Override protected int outputSlotStart() { return items.size(); }
         public record BankEntry(String itemId, LifeComponents.GenotypeComponent genotype) {
             public static final Codec<BankEntry> CODEC = RecordCodecBuilder.create(inst -> inst.group(
                     Codec.STRING.fieldOf("item").forGetter(BankEntry::itemId),
@@ -879,6 +914,7 @@ public final class LifeBlockEntities {
 
     /** B-024 gene_editor BlockEntity (hard gate K-BIO-15 via LoreMachines; slots: 0=target, 1=dna_template). */
     public static final class GeneEditorBlockEntity extends PoweredMachineBlockEntity {
+        @Override protected int outputSlotStart() { return items.size(); }
         public GeneEditorBlockEntity(BlockPos pos, BlockState state) {
             super(EarthLifeSciences.GENE_EDITOR_BE.get(), pos, state, 2, 2400, 200000);
         }

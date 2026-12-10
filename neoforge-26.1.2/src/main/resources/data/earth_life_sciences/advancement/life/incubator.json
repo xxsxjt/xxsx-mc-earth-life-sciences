@@ -23,5 +23,8 @@
       }
     }
   },
-  "parent": "earth_life_sciences:life/fermenter"
+  "parent": "earth_life_sciences:life/fermenter",
+  "rewards": {
+    "experience": 40
+  }
 }

@@ -23,5 +23,8 @@
       }
     }
   },
-  "parent": "earth_life_sciences:life/incubator"
+  "parent": "earth_life_sciences:life/incubator",
+  "rewards": {
+    "experience": 100
+  }
 }

@@ -240,5 +240,7 @@
   "advancement.earth_life_sciences.gene_editor.title": "精准基因编辑",
   "advancement.earth_life_sciences.gene_editor.desc": "建造洁净室基因编辑工作台。",
   "tooltip.earth_life_sciences.clinical_triage": "潜行右键执行【临床急救分诊】，清除中毒/凋零并回复 +6 生命；支持红石比较器与安全掉落。",
-  "tooltip.earth_life_sciences.bio_growth_pulse": "潜行右键激发【生态促生脉冲】，催熟周围农作物；支持实时 3D 展示、红石比较器与安全掉落。"
+  "tooltip.earth_life_sciences.bio_growth_pulse": "潜行右键激发【生态促生脉冲】，催熟周围农作物；支持实时 3D 展示、红石比较器与安全掉落。",
+  "message.earth_life_sciences.triage_cooldown": "临床急救分诊冷却中，还需 %s 秒。",
+  "message.earth_life_sciences.growth_cooldown": "生态促生脉冲蓄能中，还需 %s 秒。"
 }

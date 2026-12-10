@@ -108,6 +108,15 @@ public final class LifeBlocks {
             if (player.isShiftKeyDown()) {
                 if (!level.isClientSide() && level instanceof ServerLevel sl) {
                     if (this instanceof ClinicDeskBlock || this instanceof AnesthesiaMachineBlock || this instanceof XrayMachineBlock) {
+                        long now = sl.getGameTime();
+                        long until = player.getPersistentData().getLongOr("earth_life_triage_cd", 0L);
+                        if (now < until) {
+                            long secs = Math.max(1L, (until - now + 19L) / 20L);
+                            player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.triage_cooldown", secs));
+                            sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4F, 0.85F);
+                            return InteractionResult.SUCCESS;
+                        }
+                        player.getPersistentData().putLong("earth_life_triage_cd", now + 400L);
                         player.removeEffect(MobEffects.POISON);
                         player.removeEffect(MobEffects.WEAKNESS);
                         player.removeEffect(MobEffects.HUNGER);
@@ -117,6 +126,15 @@ public final class LifeBlocks {
                         player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.clinical_triage"));
                         return InteractionResult.SUCCESS;
                     } else if (this instanceof BreedingStationBlock || this instanceof SeedBankBlock) {
+                        long now = sl.getGameTime();
+                        long until = player.getPersistentData().getLongOr("earth_life_growth_cd", 0L);
+                        if (now < until) {
+                            long secs = Math.max(1L, (until - now + 19L) / 20L);
+                            player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.growth_cooldown", secs));
+                            sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4F, 0.85F);
+                            return InteractionResult.SUCCESS;
+                        }
+                        player.getPersistentData().putLong("earth_life_growth_cd", now + 300L);
                         int grown = 0;
                         for (int dx = -4; dx <= 4; dx++) {
                             for (int dz = -4; dz <= 4; dz++) {
