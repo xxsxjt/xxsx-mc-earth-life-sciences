@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "earth_life_sciences:anesthesia_machine",
+    "earth_life_sciences:breeding_station",
+    "earth_life_sciences:centrifuge",
+    "earth_life_sciences:fermenter",
+    "earth_life_sciences:gene_editor",
+    "earth_life_sciences:gene_sequencer",
+    "earth_life_sciences:incubator",
+    "earth_life_sciences:iv_stand",
+    "earth_life_sciences:pcr_cycler",
+    "earth_life_sciences:seed_bank",
+    "earth_life_sciences:xray_machine"
+  ]
+}

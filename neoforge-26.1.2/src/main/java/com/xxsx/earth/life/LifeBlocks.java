@@ -1,5 +1,6 @@
 package com.xxsx.earth.life;
 
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import com.xxsx.earth.lore.api.LoreMachines;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -45,6 +46,20 @@ public final class LifeBlocks {
     }
 
     public abstract static class MachineBlock extends Block implements EntityBlock {
+        private static final VoxelShape LAB_STATION_SHAPE = Block.box(1.0D, 0.0D, 1.0D, 15.0D, 15.0D, 15.0D);
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return LAB_STATION_SHAPE;
+        }
+
+        @Override
+        protected boolean hasAnalogOutputSignal(BlockState state) { return true; }
+
+        @Override
+        protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+            return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
+        }
         public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
         public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
         public static final BooleanProperty FAULT = BooleanProperty.create("fault");
@@ -357,6 +372,13 @@ public final class LifeBlocks {
         }
 
         @Override
+        protected boolean hasAnalogOutputSignal(BlockState state) { return true; }
+
+        @Override
+        protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+            return state.hasProperty(HAS_BAG) && state.getValue(HAS_BAG) ? 15 : 0;
+        }
+
         protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
             return SHAPE;
         }

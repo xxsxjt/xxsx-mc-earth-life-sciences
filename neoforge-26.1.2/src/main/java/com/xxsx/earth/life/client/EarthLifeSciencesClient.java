@@ -1,5 +1,9 @@
 package com.xxsx.earth.life.client;
 
+import net.minecraft.ChatFormatting;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import com.xxsx.earth.life.EarthLifeSciences;
 import com.xxsx.earth.life.LifeMenus;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -24,7 +28,33 @@ public final class EarthLifeSciencesClient {
 
     public static void register(IEventBus modBus) {
         modBus.addListener(EarthLifeSciencesClient::registerScreens);
+        modBus.addListener(EarthLifeSciencesClient::registerRenderers);
+        NeoForge.EVENT_BUS.addListener(EarthLifeSciencesClient::onItemTooltip);
         modBus.addListener(EarthLifeSciencesClient::registerFluidModels);
+    }
+
+    private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(EarthLifeSciences.INCUBATOR_BE.get(), LifeMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EarthLifeSciences.FERMENTER_BE.get(), LifeMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EarthLifeSciences.CENTRIFUGE_BE.get(), LifeMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EarthLifeSciences.GENE_SEQUENCER_BE.get(), LifeMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EarthLifeSciences.BREEDING_STATION_BE.get(), LifeMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EarthLifeSciences.SEED_BANK_BE.get(), LifeMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EarthLifeSciences.PCR_CYCLER_BE.get(), LifeMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EarthLifeSciences.GENE_EDITOR_BE.get(), LifeMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EarthLifeSciences.XRAY_MACHINE_BE.get(), LifeMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EarthLifeSciences.IV_STAND_BE.get(), LifeMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EarthLifeSciences.ANESTHESIA_MACHINE_BE.get(), LifeMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(EarthLifeSciences.CLINIC_DESK_BE.get(), LifeMachineBlockEntityRenderer::new);
+    }
+
+    private static void onItemTooltip(ItemTooltipEvent event) {
+        var stack = event.getItemStack();
+        if (stack.is(EarthLifeSciences.CLINIC_DESK.get().asItem()) || stack.is(EarthLifeSciences.ANESTHESIA_MACHINE.get().asItem()) || stack.is(EarthLifeSciences.XRAY_MACHINE.get().asItem())) {
+            event.getToolTip().add(Component.translatable("tooltip.earth_life_sciences.clinical_triage").withStyle(ChatFormatting.GREEN));
+        } else if (stack.is(EarthLifeSciences.INCUBATOR.get().asItem()) || stack.is(EarthLifeSciences.FERMENTER.get().asItem()) || stack.is(EarthLifeSciences.BREEDING_STATION.get().asItem()) || stack.is(EarthLifeSciences.SEED_BANK.get().asItem())) {
+            event.getToolTip().add(Component.translatable("tooltip.earth_life_sciences.bio_growth_pulse").withStyle(ChatFormatting.AQUA));
+        }
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {

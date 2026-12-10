@@ -1,5 +1,12 @@
 package com.xxsx.earth.life;
 
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.Containers;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.InteractionResult;
 
 import com.mojang.serialization.Codec;
@@ -59,6 +66,40 @@ public final class LifeBlockEntities {
     /** Common powered container machine base implementing ElectricEnergyStorage. */
     public abstract static class PoweredMachineBlockEntity extends BaseContainerBlockEntity implements EnergyStorage {
         protected NonNullList<ItemStack> items;
+
+        public ItemStack getDisplayItem() {
+            for (ItemStack s : items) {
+                if (!s.isEmpty()) return s;
+            }
+            return ItemStack.EMPTY;
+        }
+
+        public int getProgressValue() { return progress; }
+
+        public void syncToClient() {
+            if (level != null && !level.isClientSide()) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+
+        @Override
+        public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+            return saveWithoutMetadata(registries);
+        }
+
+        @Nullable
+        @Override
+        public Packet<ClientGamePacketListener> getUpdatePacket() {
+            return ClientboundBlockEntityDataPacket.create(this);
+        }
+
+        @Override
+        public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+            if (level != null && !level.isClientSide()) {
+                Containers.dropContents(level, pos, items);
+            }
+            super.preRemoveSideEffects(pos, state);
+        }
         protected int progress;
         protected int maxProgress;
         protected int energyStored;
@@ -960,6 +1001,26 @@ public final class LifeBlockEntities {
 
         public IvStandBlockEntity(BlockPos pos, BlockState state) {
             super(EarthLifeSciences.IV_STAND_BE.get(), pos, state);
+        }
+
+        @Override
+        public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+            return saveWithoutMetadata(registries);
+        }
+
+        @Nullable
+        @Override
+        public Packet<ClientGamePacketListener> getUpdatePacket() {
+            return ClientboundBlockEntityDataPacket.create(this);
+        }
+
+        @Override
+        public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+            if (level != null && !level.isClientSide() && !bag.isEmpty()) {
+                Containers.dropItemStack(level, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, bag.copy());
+                bag = ItemStack.EMPTY;
+            }
+            super.preRemoveSideEffects(pos, state);
         }
 
         public ItemStack bag() {

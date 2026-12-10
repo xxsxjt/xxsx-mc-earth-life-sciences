@@ -238,5 +238,7 @@
   "advancement.earth_life_sciences.gene_sequencer.title": "Reading the Helix",
   "advancement.earth_life_sciences.gene_sequencer.desc": "Build a Gene Sequencer.",
   "advancement.earth_life_sciences.gene_editor.title": "Precision Editing",
-  "advancement.earth_life_sciences.gene_editor.desc": "Construct a cleanroom Gene Editor."
+  "advancement.earth_life_sciences.gene_editor.desc": "Construct a cleanroom Gene Editor.",
+  "tooltip.earth_life_sciences.clinical_triage": "Sneak+Right-Click for Clinical Triage (clears toxins & heals +6 HP). Supports Comparator & safe item drops.",
+  "tooltip.earth_life_sciences.bio_growth_pulse": "Sneak+Right-Click for Bio-Growth Pulse (bonemeals nearby crops). Supports live 3D display & Comparator."
 }
