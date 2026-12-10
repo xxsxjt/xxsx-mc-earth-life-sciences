@@ -242,5 +242,7 @@
   "tooltip.earth_life_sciences.clinical_triage": "Sneak+Right-Click for Clinical Triage (clears toxins & heals +6 HP). Supports Comparator & safe item drops.",
   "tooltip.earth_life_sciences.bio_growth_pulse": "Sneak+Right-Click for Bio-Growth Pulse (bonemeals nearby crops). Supports live 3D display & Comparator.",
   "message.earth_life_sciences.triage_cooldown": "Clinical Triage recharging—ready in %ss.",
-  "message.earth_life_sciences.growth_cooldown": "Bio-Growth Pulse recharging—ready in %ss."
+  "message.earth_life_sciences.growth_cooldown": "Bio-Growth Pulse recharging—ready in %ss.",
+  "tooltip.earth_life_sciences.powered_automation": "Accepts adjacent grid power (Steam Turbine / Solar / Superconducting Cable) & directional Hoppers (top/sides in, bottom out).",
+  "tooltip.earth_life_sciences.iv_stand": "Right-click to mount infusions or reagents to support adjacent clinical beds."
 }

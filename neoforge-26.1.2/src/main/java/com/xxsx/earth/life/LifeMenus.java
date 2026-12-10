@@ -38,10 +38,19 @@ public class LifeMenus extends AbstractContainerMenu {
         this.pos = pos;
         this.slotCount = slotCount;
 
+        final int inputLimit = (container instanceof LifeBlockEntities.PoweredMachineBlockEntity pme)
+                ? Math.min(slotCount, pme.outputSlotStart())
+                : (slotCount >= 2 ? slotCount - 1 : slotCount);
         for (int i = 0; i < slotCount; i++) {
             int col = i % 3;
             int row = i / 3;
-            addSlot(new Slot(container, i, 44 + col * 26, 22 + row * 24));
+            final boolean isOut = (slotCount > 1 && i >= inputLimit);
+            addSlot(new Slot(container, i, 44 + col * 26, 22 + row * 24) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return !isOut && super.mayPlace(stack);
+                }
+            });
         }
         addStandardInventorySlots(inventory, 8, 84);
         addDataSlots(data);
@@ -61,8 +70,13 @@ public class LifeMenus extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, playerStart, playerEnd, true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (!moveItemStackTo(stack, 0, slotCount, false)) {
-            return ItemStack.EMPTY;
+        } else {
+            int inLim = (container instanceof LifeBlockEntities.PoweredMachineBlockEntity pme)
+                    ? Math.min(slotCount, pme.outputSlotStart())
+                    : (slotCount >= 2 ? slotCount - 1 : slotCount);
+            if (inLim <= 0 || !moveItemStackTo(stack, 0, inLim, false)) {
+                return ItemStack.EMPTY;
+            }
         }
         if (stack.isEmpty()) {
             slot.setByPlayer(ItemStack.EMPTY);

@@ -54,6 +54,11 @@ public final class EarthLifeSciencesClient {
             event.getToolTip().add(Component.translatable("tooltip.earth_life_sciences.clinical_triage").withStyle(ChatFormatting.GREEN));
         } else if (stack.is(EarthLifeSciences.INCUBATOR.get().asItem()) || stack.is(EarthLifeSciences.FERMENTER.get().asItem()) || stack.is(EarthLifeSciences.BREEDING_STATION.get().asItem()) || stack.is(EarthLifeSciences.SEED_BANK.get().asItem())) {
             event.getToolTip().add(Component.translatable("tooltip.earth_life_sciences.bio_growth_pulse").withStyle(ChatFormatting.AQUA));
+            event.getToolTip().add(Component.translatable("tooltip.earth_life_sciences.powered_automation").withStyle(ChatFormatting.GRAY));
+        } else if (stack.is(EarthLifeSciences.CENTRIFUGE.get().asItem()) || stack.is(EarthLifeSciences.GENE_SEQUENCER.get().asItem()) || stack.is(EarthLifeSciences.PCR_CYCLER.get().asItem()) || stack.is(EarthLifeSciences.GENE_EDITOR.get().asItem())) {
+            event.getToolTip().add(Component.translatable("tooltip.earth_life_sciences.powered_automation").withStyle(ChatFormatting.AQUA));
+        } else if (stack.is(EarthLifeSciences.IV_STAND.get().asItem())) {
+            event.getToolTip().add(Component.translatable("tooltip.earth_life_sciences.iv_stand").withStyle(ChatFormatting.GREEN));
         }
     }
 

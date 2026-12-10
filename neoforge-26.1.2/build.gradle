@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '0.4.2'
+version = '0.4.3'
 group = 'com.xxsx.earth.life'
 base.archivesName = 'earth-life-sciences-neoforge-26.1.2'
 

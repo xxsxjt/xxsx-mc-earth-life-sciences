@@ -66,7 +66,7 @@ public final class LifeBlockEntities {
 
     /** Common powered container machine base implementing ElectricEnergyStorage. */
     public abstract static class PoweredMachineBlockEntity extends BaseContainerBlockEntity implements EnergyStorage, WorldlyContainer {
-        protected int outputSlotStart() {
+        public int outputSlotStart() {
             return items.size() <= 1 ? 0 : items.size() - 1;
         }
 
@@ -430,7 +430,7 @@ public final class LifeBlockEntities {
 
     /** B-011 fermenter BlockEntity (slots: 0=pure_culture, 1=substrate A, 2=substrate B/output). */
     public static final class FermenterBlockEntity extends PoweredMachineBlockEntity {
-        @Override protected int outputSlotStart() { return items.size(); }
+        @Override public int outputSlotStart() { return items.size(); }
         private int tankMb;
         private String brothProduct = "";
         private double inoculumPurity = 0.85D;
@@ -778,7 +778,7 @@ public final class LifeBlockEntities {
 
     /** B-015 seed_bank BlockEntity (records up to 64 genotypes; never duplicates seeds). */
     public static final class SeedBankBlockEntity extends PoweredMachineBlockEntity {
-        @Override protected int outputSlotStart() { return items.size(); }
+        @Override public int outputSlotStart() { return items.size(); }
         public record BankEntry(String itemId, LifeComponents.GenotypeComponent genotype) {
             public static final Codec<BankEntry> CODEC = RecordCodecBuilder.create(inst -> inst.group(
                     Codec.STRING.fieldOf("item").forGetter(BankEntry::itemId),
@@ -914,7 +914,7 @@ public final class LifeBlockEntities {
 
     /** B-024 gene_editor BlockEntity (hard gate K-BIO-15 via LoreMachines; slots: 0=target, 1=dna_template). */
     public static final class GeneEditorBlockEntity extends PoweredMachineBlockEntity {
-        @Override protected int outputSlotStart() { return items.size(); }
+        @Override public int outputSlotStart() { return items.size(); }
         public GeneEditorBlockEntity(BlockPos pos, BlockState state) {
             super(EarthLifeSciences.GENE_EDITOR_BE.get(), pos, state, 2, 2400, 200000);
         }
