@@ -225,8 +225,8 @@
   "jei.earth_life_sciences.info.microbiology": "Collect wild microbes with a Sampling Kit, purify on sterile Petri Dishes in an Incubator (310 K), ferment broth in a Fermenter, and spin out antibiotics (Penicillin, Streptomycin, Tetracycline, Chloramphenicol, Vancomycin) or Enzyme Extract in an adjacent Centrifuge.",
   "jei.earth_life_sciences.info.genetics": "Sequence seed genotypes in a Gene Sequencer, cross high-trait lines in a Breeding Station with Bone Meal, amplify specific traits into DNA Templates in a PCR Cycler, and edit target seeds in a Gene Editor.",
   "jei.earth_life_sciences.info.clinical": "Use a Stethoscope, Thermometer, Blood Test Kit, and Diagnostic Kit to record Patient Charts at a Clinic Desk; hang filled IV Bags on an IV Stand beside a bed, and power an Anesthesia Machine for sterile surgical procedures.",
-  "message.earth_life_sciences.clinical_triage": "Clinical Triage: Cleared toxins and restored +6 HP!",
-  "message.earth_life_sciences.bio_growth_pulse": "Bio-Growth Pulse accelerated %s nearby crop(s)!",
+  "message.earth_life_sciences.clinical_triage": "Clinical treatment completed (consumed 1 medical supply; treated %s nearby injured villagers).",
+  "message.earth_life_sciences.bio_growth_pulse": "Bio-mist dispersed (consumed 1 Bone Meal): accelerated %s nearby crops.",
   "advancement.earth_life_sciences.root.title": "Field Medicine",
   "advancement.earth_life_sciences.root.desc": "Set up a Clinic Desk (Shift+Right-Click for field triage).",
   "advancement.earth_life_sciences.fermenter.title": "Bioreactor Brew",
@@ -244,5 +244,7 @@
   "message.earth_life_sciences.triage_cooldown": "Clinical Triage recharging—ready in %ss.",
   "message.earth_life_sciences.growth_cooldown": "Bio-Growth Pulse recharging—ready in %ss.",
   "tooltip.earth_life_sciences.powered_automation": "Accepts adjacent grid power (Steam Turbine / Solar / Superconducting Cable) & directional Hoppers (top/sides in, bottom out).",
-  "tooltip.earth_life_sciences.iv_stand": "Right-click to mount infusions or reagents to support adjacent clinical beds."
+  "tooltip.earth_life_sciences.iv_stand": "Right-click to mount infusions or reagents to support adjacent clinical beds.",
+  "message.earth_life_sciences.clinical_diagnosis": "Clinical scan: HP %s/%s | Debuffs: %s | Injured villagers nearby: %s (Shift+Right-Click with medicine to treat).",
+  "message.earth_life_sciences.bio_no_crops": "No growable crops within 7x7 range of this agricultural station."
 }

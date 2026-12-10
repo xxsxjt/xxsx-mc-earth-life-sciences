@@ -13,7 +13,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.core.particles.ParticleTypes;
@@ -103,57 +106,112 @@ public final class LifeBlocks {
             }
         }
 
-        @Override
-        protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (player.isShiftKeyDown()) {
+        private static boolean isMedicalSupply(ItemStack stack) {
+            if (stack.isEmpty()) return false;
+            if (stack.is(Items.HONEY_BOTTLE) || stack.is(Items.MILK_BUCKET) || stack.is(Items.GOLDEN_APPLE)) return true;
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            return id.startsWith("earth_life_sciences:") && (
+                    id.contains("bandage") || id.contains("saline") || id.contains("antiseptic")
+                    || id.contains("antibiotic") || id.contains("penicillin") || id.contains("chloramphenicol")
+                    || id.contains("vaccine") || id.contains("diagnostic") || id.contains("iv_bag")
+                    || id.contains("serum") || id.contains("gauze") || id.contains("medicine"));
+        }
+
+        protected InteractionResult tryShiftSupplyAction(ItemStack stack, Level level, BlockPos pos, Player player) {
+            if (!player.isShiftKeyDown() || stack.isEmpty()) return InteractionResult.PASS;
+            if (this instanceof ClinicDeskBlock || this instanceof AnesthesiaMachineBlock || this instanceof XrayMachineBlock) {
+                if (!isMedicalSupply(stack)) return InteractionResult.PASS;
                 if (!level.isClientSide() && level instanceof ServerLevel sl) {
-                    if (this instanceof ClinicDeskBlock || this instanceof AnesthesiaMachineBlock || this instanceof XrayMachineBlock) {
-                        long now = sl.getGameTime();
-                        long until = player.getPersistentData().getLongOr("earth_life_triage_cd", 0L);
-                        if (now < until) {
-                            long secs = Math.max(1L, (until - now + 19L) / 20L);
-                            player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.triage_cooldown", secs));
-                            sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4F, 0.85F);
-                            return InteractionResult.SUCCESS;
-                        }
-                        player.getPersistentData().putLong("earth_life_triage_cd", now + 400L);
-                        player.removeEffect(MobEffects.POISON);
-                        player.removeEffect(MobEffects.WEAKNESS);
-                        player.removeEffect(MobEffects.HUNGER);
-                        player.heal(6.0F);
-                        sl.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.8F, 1.35F);
-                        sl.sendParticles(ParticleTypes.HEART, player.getX(), player.getY() + 1.4D, player.getZ(), 8, 0.4D, 0.3D, 0.4D, 0.02D);
-                        player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.clinical_triage"));
-                        return InteractionResult.SUCCESS;
-                    } else if (this instanceof BreedingStationBlock || this instanceof SeedBankBlock) {
-                        long now = sl.getGameTime();
-                        long until = player.getPersistentData().getLongOr("earth_life_growth_cd", 0L);
-                        if (now < until) {
-                            long secs = Math.max(1L, (until - now + 19L) / 20L);
-                            player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.growth_cooldown", secs));
-                            sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4F, 0.85F);
-                            return InteractionResult.SUCCESS;
-                        }
-                        player.getPersistentData().putLong("earth_life_growth_cd", now + 300L);
-                        int grown = 0;
-                        for (int dx = -4; dx <= 4; dx++) {
-                            for (int dz = -4; dz <= 4; dz++) {
-                                BlockPos cp = pos.offset(dx, 0, dz);
-                                BlockState cs = sl.getBlockState(cp);
-                                if (cs.getBlock() instanceof BonemealableBlock bb && bb.isValidBonemealTarget(sl, cp, cs)) {
-                                    bb.performBonemeal(sl, sl.getRandom(), cp, cs);
-                                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, cp.getX() + 0.5D, cp.getY() + 0.5D, cp.getZ() + 0.5D, 4, 0.25D, 0.25D, 0.25D, 0.02D);
-                                    grown++;
-                                }
-                            }
-                        }
-                        sl.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.9F, 1.1F);
-                        player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.bio_growth_pulse", grown));
-                        return InteractionResult.SUCCESS;
+                    long now = sl.getGameTime();
+                    long until = player.getPersistentData().getLongOr("earth_life_triage_cd", 0L);
+                    if (now < until) {
+                        long secs = Math.max(1L, (until - now + 19L) / 20L);
+                        player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.triage_cooldown", secs));
+                        sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4F, 0.85F);
+                        return InteractionResult.CONSUME;
                     }
+                    if (!player.getAbilities().instabuild) {
+                        if (stack.is(Items.MILK_BUCKET)) {
+                            stack.shrink(1);
+                            ItemStack bucket = new ItemStack(Items.BUCKET);
+                            if (!player.getInventory().add(bucket)) player.drop(bucket, false);
+                        } else if (stack.is(Items.HONEY_BOTTLE)) {
+                            stack.shrink(1);
+                            ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);
+                            if (!player.getInventory().add(bottle)) player.drop(bottle, false);
+                        } else {
+                            stack.shrink(1);
+                        }
+                    }
+                    player.getPersistentData().putLong("earth_life_triage_cd", now + 200L);
+                    player.removeEffect(MobEffects.POISON);
+                    player.removeEffect(MobEffects.WITHER);
+                    player.removeEffect(MobEffects.WEAKNESS);
+                    player.removeEffect(MobEffects.HUNGER);
+                    player.heal(8.0F);
+                    int villagersHealed = 0;
+                    for (Villager v : sl.getEntitiesOfClass(Villager.class, new AABB(pos).inflate(8.0D))) {
+                        if (v.getHealth() < v.getMaxHealth()) {
+                            v.heal(8.0F);
+                            sl.sendParticles(ParticleTypes.HEART, v.getX(), v.getY() + 1.5D, v.getZ(), 5, 0.3D, 0.25D, 0.3D, 0.02D);
+                            villagersHealed++;
+                        }
+                    }
+                    sl.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.8F, 1.35F);
+                    sl.sendParticles(ParticleTypes.HEART, player.getX(), player.getY() + 1.4D, player.getZ(), 8, 0.4D, 0.3D, 0.4D, 0.02D);
+                    player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.clinical_triage", villagersHealed));
                 }
                 return InteractionResult.SUCCESS;
             }
+            if ((this instanceof BreedingStationBlock || this instanceof SeedBankBlock) && stack.is(Items.BONE_MEAL)) {
+                if (!level.isClientSide() && level instanceof ServerLevel sl) {
+                    long now = sl.getGameTime();
+                    long until = player.getPersistentData().getLongOr("earth_life_growth_cd", 0L);
+                    if (now < until) {
+                        long secs = Math.max(1L, (until - now + 19L) / 20L);
+                        player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.growth_cooldown", secs));
+                        sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4F, 0.85F);
+                        return InteractionResult.CONSUME;
+                    }
+                    int grown = 0;
+                    for (int dx = -3; dx <= 3 && grown < 8; dx++) {
+                        for (int dz = -3; dz <= 3 && grown < 8; dz++) {
+                            BlockPos cp = pos.offset(dx, 0, dz);
+                            BlockState cs = sl.getBlockState(cp);
+                            if (cs.getBlock() instanceof BonemealableBlock bb && bb.isValidBonemealTarget(sl, cp, cs)) {
+                                bb.performBonemeal(sl, sl.getRandom(), cp, cs);
+                                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, cp.getX() + 0.5D, cp.getY() + 0.5D, cp.getZ() + 0.5D, 4, 0.25D, 0.25D, 0.25D, 0.02D);
+                                grown++;
+                            }
+                        }
+                    }
+                    if (grown == 0) {
+                        player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.bio_no_crops"));
+                        return InteractionResult.CONSUME;
+                    }
+                    if (!player.getAbilities().instabuild) {
+                        stack.shrink(1);
+                    }
+                    player.getPersistentData().putLong("earth_life_growth_cd", now + 200L);
+                    sl.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.9F, 1.1F);
+                    player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.bio_growth_pulse", grown));
+                }
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.PASS;
+        }
+
+        @Override
+        protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+            InteractionResult supplyRes = tryShiftSupplyAction(stack, level, pos, player);
+            if (supplyRes != InteractionResult.PASS) {
+                return supplyRes;
+            }
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
                 return InteractionResult.SUCCESS;
             }
@@ -162,6 +220,27 @@ public final class LifeBlocks {
                 return InteractionResult.PASS;
             }
             if (serverPlayer.isShiftKeyDown() && serverPlayer.getMainHandItem().isEmpty()) {
+                if (this instanceof ClinicDeskBlock || this instanceof AnesthesiaMachineBlock || this instanceof XrayMachineBlock) {
+                    ServerLevel sl = (ServerLevel) level;
+                    int debuffs = 0;
+                    if (serverPlayer.hasEffect(MobEffects.POISON)) debuffs++;
+                    if (serverPlayer.hasEffect(MobEffects.WITHER)) debuffs++;
+                    if (serverPlayer.hasEffect(MobEffects.WEAKNESS)) debuffs++;
+                    if (serverPlayer.hasEffect(MobEffects.HUNGER)) debuffs++;
+                    int injuredVillagers = 0;
+                    for (Villager v : sl.getEntitiesOfClass(Villager.class, new AABB(pos).inflate(8.0D))) {
+                        if (v.getHealth() < v.getMaxHealth()) injuredVillagers++;
+                    }
+                    sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.6F, 1.25F);
+                    serverPlayer.sendOverlayMessage(Component.translatable(
+                            "message.earth_life_sciences.clinical_diagnosis",
+                            String.format("%.1f", serverPlayer.getHealth()),
+                            String.format("%.1f", serverPlayer.getMaxHealth()),
+                            debuffs,
+                            injuredVillagers));
+                    LoreMachines.claim(be, serverPlayer);
+                    return InteractionResult.SUCCESS;
+                }
                 LoreMachines.claim(be, serverPlayer);
                 return InteractionResult.SUCCESS;
             }
@@ -279,6 +358,10 @@ public final class LifeBlocks {
 
         @Override
         protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+            InteractionResult supplyRes = tryShiftSupplyAction(stack, level, pos, player);
+            if (supplyRes != InteractionResult.PASS) {
+                return supplyRes;
+            }
             if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
                 return InteractionResult.SUCCESS;
             }
@@ -455,6 +538,10 @@ public final class LifeBlocks {
 
         @Override
         protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+            InteractionResult supplyRes = tryShiftSupplyAction(stack, level, pos, player);
+            if (supplyRes != InteractionResult.PASS) {
+                return supplyRes;
+            }
             if (level.isClientSide() || !(player instanceof ServerPlayer sp)
                     || !(level.getBlockEntity(pos) instanceof LifeBlockEntities.AnesthesiaMachineBlockEntity amBe)) {
                 return InteractionResult.SUCCESS;

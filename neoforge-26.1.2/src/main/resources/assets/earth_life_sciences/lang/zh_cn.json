@@ -225,8 +225,8 @@
   "jei.earth_life_sciences.info.microbiology": "使用采样工具采集野生微生物样本，配合无菌培养皿与培养基在恒温培养箱（310 K）纯化菌株，送入发酵罐发酵原液，再由相邻离心机提纯青霉素、链霉素、四环素、氯霉素、万古霉素或酶制剂。",
   "jei.earth_life_sciences.info.genetics": "用基因测序仪测定种子基因型，在育种工作站配合骨粉杂交选育，通过 PCR 扩增仪提取目标性状的 DNA 模板，再于基因编辑仪完成定向性状编辑。",
   "jei.earth_life_sciences.info.clinical": "使用听诊器、体温计、验血套件与诊断工具在诊室工作台记录病历；将输液袋挂在病床旁的输液架上持续输液，并为麻醉机供能以保障无菌外科手术。",
-  "message.earth_life_sciences.clinical_triage": "临床急救：已清除中毒与虚弱状态并恢复 6 点生命值！",
-  "message.earth_life_sciences.bio_growth_pulse": "生物促生脉冲加速了周围 %s 株作物生长！",
+  "message.earth_life_sciences.clinical_triage": "临床处置完成（消耗 1 份医疗耗材；同步救治周边 %s 名受伤村民）。",
+  "message.earth_life_sciences.bio_growth_pulse": "精准生物促长喷雾（消耗 1 个骨粉）：催熟周边 %s 株作物。",
   "advancement.earth_life_sciences.root.title": "临床医学起点",
   "advancement.earth_life_sciences.root.desc": "摆放诊所诊疗台（潜行右键可进行紧急临床救治）。",
   "advancement.earth_life_sciences.fermenter.title": "生物发酵罐",
@@ -244,5 +244,7 @@
   "message.earth_life_sciences.triage_cooldown": "临床急救分诊冷却中，还需 %s 秒。",
   "message.earth_life_sciences.growth_cooldown": "生态促生脉冲蓄能中，还需 %s 秒。",
   "tooltip.earth_life_sciences.powered_automation": "支持邻接电网供电（蒸汽涡轮/光伏板/超导电缆）与漏斗分面自动化（上/侧进料、底出料）。",
-  "tooltip.earth_life_sciences.iv_stand": "右键挂装药剂或输液袋为邻近病床/诊区提供持续临床支持。"
+  "tooltip.earth_life_sciences.iv_stand": "右键挂装药剂或输液袋为邻近病床/诊区提供持续临床支持。",
+  "message.earth_life_sciences.clinical_diagnosis": "临床诊断：生命 %s/%s | 异常状态 %s 项 | 周边伤员 %s 名（潜行手持药品右键即可治疗）。",
+  "message.earth_life_sciences.bio_no_crops": "周围 7×7 范围内没有可催熟的作物。"
 }
