@@ -1,6 +1,5 @@
 package com.xxsx.earth.life;
 
-import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.Container;
@@ -16,7 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import org.anti_ad.mc.ipn.api.IPNPlayerSideOnly;
 
 /**
- * Container menus for the 9 blocks that register a menu in Earth: Life Sciences (16 册 §3–§4).
+ * Container menus for the 9 GUI-backed blocks in Earth: Life Sciences (v0.9.5).
+ * Enforces strict slot-level filtering matching WorldlyContainer hoppers and syncs
+ * 7-field live telemetry (progress, maxProgress, energy, maxEnergy, faultCode, deviceId, auxMetric).
  */
 @IPNPlayerSideOnly
 public class LifeMenus extends AbstractContainerMenu {
@@ -24,36 +25,62 @@ public class LifeMenus extends AbstractContainerMenu {
     private final ContainerData data;
     private final BlockPos pos;
     private final int slotCount;
+    private final int inputLimit;
+    private final int fallbackDeviceId;
 
-    public LifeMenus(MenuType<?> type, int containerId, Inventory inventory, int slotCount, int dataCount, RegistryFriendlyByteBuf buf) {
-        this(type, containerId, inventory, new SimpleContainer(slotCount), new SimpleContainerData(dataCount),
-                buf != null && buf.readableBytes() >= 8 ? buf.readBlockPos() : BlockPos.ZERO, slotCount);
+    public LifeMenus(MenuType<?> type, int containerId, Inventory inventory, int slotCount, int deviceId, RegistryFriendlyByteBuf buf) {
+        this(type, containerId, inventory, new SimpleContainer(slotCount), new SimpleContainerData(LifeDeviceMechanics.DATA_COUNT),
+                buf != null && buf.readableBytes() >= 8 ? buf.readBlockPos() : BlockPos.ZERO, slotCount, deviceId);
     }
 
     public LifeMenus(MenuType<?> type, int containerId, Inventory inventory, Container container, ContainerData data, BlockPos pos, int slotCount) {
+        this(type, containerId, inventory, container, data, pos, slotCount,
+                container instanceof LifeBlockEntities.PoweredMachineBlockEntity pme ? pme.deviceKindId() : LifeDeviceMechanics.DEVICE_INCUBATOR);
+    }
+
+    public LifeMenus(MenuType<?> type, int containerId, Inventory inventory, Container container, ContainerData data, BlockPos pos, int slotCount, int deviceId) {
         super(type, containerId);
         checkContainerSize(container, slotCount);
         this.container = container;
         this.data = data;
         this.pos = pos;
         this.slotCount = slotCount;
-
-        final int inputLimit = (container instanceof LifeBlockEntities.PoweredMachineBlockEntity pme)
+        this.fallbackDeviceId = deviceId;
+        this.inputLimit = (container instanceof LifeBlockEntities.PoweredMachineBlockEntity pme)
                 ? Math.min(slotCount, pme.outputSlotStart())
-                : (slotCount >= 2 ? slotCount - 1 : slotCount);
+                : defaultInputLimit(deviceId, slotCount);
+
         for (int i = 0; i < slotCount; i++) {
+            final int slotIdx = i;
             int col = i % 3;
             int row = i / 3;
             final boolean isOut = (slotCount > 1 && i >= inputLimit);
             addSlot(new Slot(container, i, 44 + col * 26, 22 + row * 24) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return !isOut && super.mayPlace(stack);
+                    if (isOut) return false;
+                    if (!super.mayPlace(stack)) return false;
+                    if (container instanceof LifeBlockEntities.PoweredMachineBlockEntity) {
+                        return container.canPlaceItem(slotIdx, stack);
+                    }
+                    String itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                    return LifeDeviceMechanics.isValidInputForDevice(deviceId, slotIdx, itemId);
                 }
             });
         }
         addStandardInventorySlots(inventory, 8, 84);
         addDataSlots(data);
+    }
+
+    private static int defaultInputLimit(int deviceId, int slotCount) {
+        return switch (deviceId) {
+            case LifeDeviceMechanics.DEVICE_FERMENTER,
+                 LifeDeviceMechanics.DEVICE_GENE_SEQUENCER,
+                 LifeDeviceMechanics.DEVICE_SEED_BANK,
+                 LifeDeviceMechanics.DEVICE_GENE_EDITOR,
+                 LifeDeviceMechanics.DEVICE_CLINIC_DESK -> slotCount;
+            default -> slotCount >= 2 ? slotCount - 1 : slotCount;
+        };
     }
 
     @Override
@@ -71,10 +98,15 @@ public class LifeMenus extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
         } else {
-            int inLim = (container instanceof LifeBlockEntities.PoweredMachineBlockEntity pme)
-                    ? Math.min(slotCount, pme.outputSlotStart())
-                    : (slotCount >= 2 ? slotCount - 1 : slotCount);
-            if (inLim <= 0 || !moveItemStackTo(stack, 0, inLim, false)) {
+            boolean moved = false;
+            for (int targetIdx = 0; targetIdx < inputLimit; targetIdx++) {
+                Slot targetSlot = this.slots.get(targetIdx);
+                if (targetSlot.mayPlace(stack) && moveItemStackTo(stack, targetIdx, targetIdx + 1, false)) {
+                    moved = true;
+                    if (stack.isEmpty()) break;
+                }
+            }
+            if (!moved) {
                 return ItemStack.EMPTY;
             }
         }
@@ -107,6 +139,32 @@ public class LifeMenus extends AbstractContainerMenu {
         return data.getCount() > 3 ? Math.max(1, data.get(3)) : 20000;
     }
 
+    public int faultCode() {
+        return data.getCount() > 4 ? data.get(4) : LifeDeviceMechanics.FAULT_IDLE;
+    }
+
+    public int deviceKindId() {
+        if (data.getCount() > 5) {
+            int synced = data.get(5);
+            if (synced >= 0 && synced < LifeDeviceMechanics.allDevices().size()) {
+                return synced;
+            }
+        }
+        return fallbackDeviceId;
+    }
+
+    public int auxMetric() {
+        return data.getCount() > 6 ? data.get(6) : 0;
+    }
+
+    public boolean isOutputSlot(int index) {
+        return slotCount > 1 && index >= inputLimit;
+    }
+
+    public int inputLimit() {
+        return inputLimit;
+    }
+
     public BlockPos pos() {
         return pos;
     }
@@ -116,38 +174,38 @@ public class LifeMenus extends AbstractContainerMenu {
     }
 
     public static LifeMenus createIncubator(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        return new LifeMenus(EarthLifeSciences.INCUBATOR_MENU.get(), id, inv, 4, 4, buf);
+        return new LifeMenus(EarthLifeSciences.INCUBATOR_MENU.get(), id, inv, 4, LifeDeviceMechanics.DEVICE_INCUBATOR, buf);
     }
 
     public static LifeMenus createFermenter(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        return new LifeMenus(EarthLifeSciences.FERMENTER_MENU.get(), id, inv, 3, 4, buf);
+        return new LifeMenus(EarthLifeSciences.FERMENTER_MENU.get(), id, inv, 3, LifeDeviceMechanics.DEVICE_FERMENTER, buf);
     }
 
     public static LifeMenus createCentrifuge(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        return new LifeMenus(EarthLifeSciences.CENTRIFUGE_MENU.get(), id, inv, 2, 4, buf);
+        return new LifeMenus(EarthLifeSciences.CENTRIFUGE_MENU.get(), id, inv, 2, LifeDeviceMechanics.DEVICE_CENTRIFUGE, buf);
     }
 
     public static LifeMenus createGeneSequencer(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        return new LifeMenus(EarthLifeSciences.GENE_SEQUENCER_MENU.get(), id, inv, 1, 4, buf);
+        return new LifeMenus(EarthLifeSciences.GENE_SEQUENCER_MENU.get(), id, inv, 1, LifeDeviceMechanics.DEVICE_GENE_SEQUENCER, buf);
     }
 
     public static LifeMenus createBreedingStation(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        return new LifeMenus(EarthLifeSciences.BREEDING_STATION_MENU.get(), id, inv, 4, 4, buf);
+        return new LifeMenus(EarthLifeSciences.BREEDING_STATION_MENU.get(), id, inv, 4, LifeDeviceMechanics.DEVICE_BREEDING_STATION, buf);
     }
 
     public static LifeMenus createSeedBank(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        return new LifeMenus(EarthLifeSciences.SEED_BANK_MENU.get(), id, inv, 2, 2, buf);
+        return new LifeMenus(EarthLifeSciences.SEED_BANK_MENU.get(), id, inv, 2, LifeDeviceMechanics.DEVICE_SEED_BANK, buf);
     }
 
     public static LifeMenus createPcrCycler(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        return new LifeMenus(EarthLifeSciences.PCR_CYCLER_MENU.get(), id, inv, 3, 4, buf);
+        return new LifeMenus(EarthLifeSciences.PCR_CYCLER_MENU.get(), id, inv, 3, LifeDeviceMechanics.DEVICE_PCR_CYCLER, buf);
     }
 
     public static LifeMenus createGeneEditor(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        return new LifeMenus(EarthLifeSciences.GENE_EDITOR_MENU.get(), id, inv, 2, 4, buf);
+        return new LifeMenus(EarthLifeSciences.GENE_EDITOR_MENU.get(), id, inv, 2, LifeDeviceMechanics.DEVICE_GENE_EDITOR, buf);
     }
 
     public static LifeMenus createClinicDesk(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        return new LifeMenus(EarthLifeSciences.CLINIC_DESK_MENU.get(), id, inv, 6, 2, buf);
+        return new LifeMenus(EarthLifeSciences.CLINIC_DESK_MENU.get(), id, inv, 6, LifeDeviceMechanics.DEVICE_CLINIC_DESK, buf);
     }
 }

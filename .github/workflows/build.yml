@@ -1,0 +1,55 @@
+name: Build and Check (NeoForge 26.1.2)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Setup Gradle 9.2.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+
+      - name: Fetch verified earth_core & earth_lore release JARs
+        run: |
+          mkdir -p neoforge-26.1.2/libs
+          curl -fSL -o neoforge-26.1.2/libs/earth-core-neoforge-26.1.2-beta.jar \
+            "https://github.com/xxsxjt/xxsx-mc-earth-core/releases/download/v0.7.4-neoforge26.1.2/earth-core-neoforge-26.1.2-beta.jar"
+          curl -fSL -o neoforge-26.1.2/libs/earth-lore-neoforge-26.1.2-beta.jar \
+            "https://github.com/xxsxjt/xxsx-mc-earth-lore/releases/download/v0.3.5-neoforge26.1.2/earth-lore-neoforge-26.1.2-beta.jar"
+          cat << 'SHA' | sha256sum -c -
+          23cd8dee913be9cfe252893da176017fca3e6289825225072290dc3e8a3af4c5  neoforge-26.1.2/libs/earth-core-neoforge-26.1.2-beta.jar
+          062e87d7a958316d0872ace735b2667e57f83cdab1989fd22ae4701c2511577f  neoforge-26.1.2/libs/earth-lore-neoforge-26.1.2-beta.jar
+          SHA
+
+      - name: Run Gradle check and build
+        working-directory: neoforge-26.1.2
+        run: gradle check build -PdisableRecompilation=true --no-daemon
+
+      - name: Verify JAR artifact & SHA-256
+        run: |
+          ls -lh neoforge-26.1.2/build/libs/earth-life-sciences-neoforge-26.1.2-beta.jar
+          sha256sum neoforge-26.1.2/build/libs/earth-life-sciences-neoforge-26.1.2-beta.jar
+
+      - name: Upload built JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: earth-life-sciences-neoforge-26.1.2-beta
+          path: neoforge-26.1.2/build/libs/earth-life-sciences-neoforge-26.1.2-beta.jar
+          if-no-files-found: error

@@ -1,33 +1,33 @@
 package com.xxsx.earth.life;
 
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import com.xxsx.earth.lore.api.LoreMachines;
 import java.util.Optional;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -37,32 +37,23 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * All 12 blocks for Earth: Life Sciences (16 册 §3–§4).
+ * All 12 functional blocks in Earth: Life Sciences (v0.9.5).
+ * Supports physical direct feeding on right-click, distinct Sneak+Right-Click interactive
+ * controls per device, particle/audio feedback, and zero raw error-code popup spam.
  */
 public final class LifeBlocks {
+
     private LifeBlocks() {
     }
 
     public abstract static class MachineBlock extends Block implements EntityBlock {
-        private static final VoxelShape LAB_STATION_SHAPE = Block.box(1.0D, 0.0D, 1.0D, 15.0D, 15.0D, 15.0D);
-
-        @Override
-        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-            return LAB_STATION_SHAPE;
-        }
-
-        @Override
-        protected boolean hasAnalogOutputSignal(BlockState state) { return true; }
-
-        @Override
-        protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
-            return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
-        }
+        private static final VoxelShape LAB_STATION_SHAPE = Block.box(0.5D, 0.0D, 0.5D, 15.5D, 15.0D, 15.5D);
         public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
         public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
         public static final BooleanProperty FAULT = BooleanProperty.create("fault");
@@ -73,6 +64,21 @@ public final class LifeBlocks {
                     .setValue(FACING, Direction.NORTH)
                     .setValue(ACTIVE, false)
                     .setValue(FAULT, false));
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return LAB_STATION_SHAPE;
+        }
+
+        @Override
+        protected boolean hasAnalogOutputSignal(BlockState state) {
+            return true;
+        }
+
+        @Override
+        protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+            return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
         }
 
         @Override
@@ -95,13 +101,13 @@ public final class LifeBlocks {
 
         @Override
         public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-            if (random.nextInt(5) == 0) {
+            if (state.getValue(ACTIVE) && random.nextInt(4) == 0) {
                 if (this instanceof FermenterBlock || this instanceof BreedingStationBlock) {
                     level.addParticle(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.3 + random.nextDouble() * 0.4, pos.getY() + 0.85, pos.getZ() + 0.3 + random.nextDouble() * 0.4, 0, 0.02, 0);
                 } else if (this instanceof GeneSequencerBlock || this instanceof GeneEditorBlock || this instanceof XrayMachineBlock) {
                     level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.3 + random.nextDouble() * 0.4, pos.getY() + 0.9, pos.getZ() + 0.3 + random.nextDouble() * 0.4, 0, 0.015, 0);
-                } else if (this instanceof IncubatorBlock || this instanceof PcrCyclerBlock) {
-                    level.addParticle(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 0, 0.02, 0);
+                } else if (this instanceof IncubatorBlock || this instanceof PcrCyclerBlock || this instanceof CentrifugeBlock) {
+                    level.addParticle(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 0.75, pos.getZ() + 0.5, 0, 0.02, 0);
                 }
             }
         }
@@ -111,10 +117,10 @@ public final class LifeBlocks {
             if (stack.is(Items.HONEY_BOTTLE) || stack.is(Items.MILK_BUCKET) || stack.is(Items.GOLDEN_APPLE)) return true;
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
             return id.startsWith("earth_life_sciences:") && (
-                    id.contains("bandage") || id.contains("saline") || id.contains("antiseptic")
-                    || id.contains("antibiotic") || id.contains("penicillin") || id.contains("chloramphenicol")
-                    || id.contains("vaccine") || id.contains("diagnostic") || id.contains("iv_bag")
-                    || id.contains("serum") || id.contains("gauze") || id.contains("medicine"));
+                    id.contains("penicillin") || id.contains("streptomycin") || id.contains("tetracycline")
+                    || id.contains("chloramphenicol") || id.contains("vancomycin") || id.contains("vaccine")
+                    || id.contains("insulin") || id.contains("lidocaine") || id.contains("naloxone")
+                    || id.contains("diagnostic") || id.contains("iv_bag"));
         }
 
         protected InteractionResult tryShiftSupplyAction(ItemStack stack, Level level, BlockPos pos, Player player) {
@@ -125,8 +131,6 @@ public final class LifeBlocks {
                     long now = sl.getGameTime();
                     long until = player.getPersistentData().getLongOr("earth_life_triage_cd", 0L);
                     if (now < until) {
-                        long secs = Math.max(1L, (until - now + 19L) / 20L);
-                        player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.triage_cooldown", secs));
                         sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4F, 0.85F);
                         return InteractionResult.CONSUME;
                     }
@@ -159,7 +163,7 @@ public final class LifeBlocks {
                     }
                     sl.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.8F, 1.35F);
                     sl.sendParticles(ParticleTypes.HEART, player.getX(), player.getY() + 1.4D, player.getZ(), 8, 0.4D, 0.3D, 0.4D, 0.02D);
-                    player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.clinical_triage", villagersHealed));
+                    player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.clinical_triage", villagersHealed).withStyle(ChatFormatting.GREEN));
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -168,8 +172,6 @@ public final class LifeBlocks {
                     long now = sl.getGameTime();
                     long until = player.getPersistentData().getLongOr("earth_life_growth_cd", 0L);
                     if (now < until) {
-                        long secs = Math.max(1L, (until - now + 19L) / 20L);
-                        player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.growth_cooldown", secs));
                         sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4F, 0.85F);
                         return InteractionResult.CONSUME;
                     }
@@ -186,15 +188,13 @@ public final class LifeBlocks {
                         }
                     }
                     if (grown == 0) {
-                        player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.bio_no_crops"));
+                        sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4F, 0.8F);
                         return InteractionResult.CONSUME;
                     }
-                    if (!player.getAbilities().instabuild) {
-                        stack.shrink(1);
-                    }
-                    player.getPersistentData().putLong("earth_life_growth_cd", now + 200L);
-                    sl.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.9F, 1.1F);
-                    player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.bio_growth_pulse", grown));
+                    if (!player.getAbilities().instabuild) stack.shrink(1);
+                    player.getPersistentData().putLong("earth_life_growth_cd", now + 160L);
+                    sl.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.85F, 1.15F);
+                    player.sendOverlayMessage(Component.translatable("message.earth_life_sciences.bio_growth_pulse", grown).withStyle(ChatFormatting.GREEN));
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -206,6 +206,15 @@ public final class LifeBlocks {
             InteractionResult supplyRes = tryShiftSupplyAction(stack, level, pos, player);
             if (supplyRes != InteractionResult.PASS) {
                 return supplyRes;
+            }
+            // Physical direct feeding: right-clicking with a valid input item loads it straight into the machine
+            if (!player.isShiftKeyDown() && !stack.isEmpty()
+                    && level instanceof ServerLevel sl
+                    && level.getBlockEntity(pos) instanceof LifeBlockEntities.PoweredMachineBlockEntity pme
+                    && pme.tryDirectFeed(stack)) {
+                sl.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.6F, 1.15F);
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5D, pos.getY() + 0.9D, pos.getZ() + 0.5D, 3, 0.2D, 0.15D, 0.2D, 0.01D);
+                return InteractionResult.SUCCESS;
             }
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
@@ -220,8 +229,61 @@ public final class LifeBlocks {
                 return InteractionResult.PASS;
             }
             if (serverPlayer.isShiftKeyDown() && serverPlayer.getMainHandItem().isEmpty()) {
-                if (this instanceof ClinicDeskBlock || this instanceof AnesthesiaMachineBlock || this instanceof XrayMachineBlock) {
-                    ServerLevel sl = (ServerLevel) level;
+                LoreMachines.claim(be, serverPlayer);
+                ServerLevel sl = (ServerLevel) level;
+                if (be instanceof LifeBlockEntities.IncubatorBlockEntity inc) {
+                    int nextK = inc.toggleTemperatureMode();
+                    sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.6F, nextK >= 315 ? 1.35F : 1.0F);
+                    sl.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5D, pos.getY() + 0.9D, pos.getZ() + 0.5D, 6, 0.2D, 0.2D, 0.2D, 0.02D);
+                    serverPlayer.sendOverlayMessage(Component.translatable(
+                            nextK >= 315 ? "message.earth_life_sciences.incubator_mode_vaccine" : "message.earth_life_sciences.incubator_mode_culture",
+                            nextK).withStyle(ChatFormatting.AQUA));
+                    return InteractionResult.SUCCESS;
+                }
+                if (be instanceof LifeBlockEntities.FermenterBlockEntity ferm) {
+                    ferm.triggerAerationBoost();
+                    sl.playSound(null, pos, SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundSource.BLOCKS, 0.7F, 1.2F);
+                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5D, pos.getY() + 0.95D, pos.getZ() + 0.5D, 6, 0.25D, 0.2D, 0.25D, 0.02D);
+                    serverPlayer.sendOverlayMessage(Component.translatable("message.earth_life_sciences.fermenter_aerate", ferm.tankMb()).withStyle(ChatFormatting.AQUA));
+                    return InteractionResult.SUCCESS;
+                }
+                if (be instanceof LifeBlockEntities.CentrifugeBlockEntity cent) {
+                    int rpm = cent.triggerSpinBoost();
+                    sl.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.65F, 1.35F);
+                    sl.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5D, pos.getY() + 0.9D, pos.getZ() + 0.5D, 6, 0.25D, 0.15D, 0.25D, 0.03D);
+                    serverPlayer.sendOverlayMessage(Component.translatable("message.earth_life_sciences.centrifuge_boost", rpm).withStyle(ChatFormatting.AQUA));
+                    return InteractionResult.SUCCESS;
+                }
+                if (be instanceof LifeBlockEntities.GeneSequencerBlockEntity seq) {
+                    seq.triggerLaserCalibration();
+                    sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.6F, 1.4F);
+                    sl.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5D, pos.getY() + 0.95D, pos.getZ() + 0.5D, 8, 0.2D, 0.2D, 0.2D, 0.02D);
+                    serverPlayer.sendOverlayMessage(Component.translatable("message.earth_life_sciences.sequencer_calibrate").withStyle(ChatFormatting.AQUA));
+                    return InteractionResult.SUCCESS;
+                }
+                if (be instanceof LifeBlockEntities.PcrCyclerBlockEntity pcr) {
+                    String nextTrait = pcr.cycleSelectedTrait();
+                    sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.6F, 1.25F);
+                    sl.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5D, pos.getY() + 0.9D, pos.getZ() + 0.5D, 5, 0.2D, 0.15D, 0.2D, 0.02D);
+                    serverPlayer.sendOverlayMessage(Component.translatable(
+                            "message.earth_life_sciences.pcr_trait_selected",
+                            Component.translatable("gui.earth_life_sciences.trait." + nextTrait)).withStyle(ChatFormatting.AQUA));
+                    return InteractionResult.SUCCESS;
+                }
+                if (be instanceof LifeBlockEntities.GeneEditorBlockEntity editor) {
+                    int align = editor.calibrateBeam();
+                    sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.65F, 1.5F);
+                    sl.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5D, pos.getY() + 0.95D, pos.getZ() + 0.5D, 10, 0.2D, 0.2D, 0.2D, 0.02D);
+                    serverPlayer.sendOverlayMessage(Component.translatable("message.earth_life_sciences.gene_editor_calibrate", align).withStyle(ChatFormatting.AQUA));
+                    return InteractionResult.SUCCESS;
+                }
+                if (be instanceof LifeBlockEntities.XrayMachineBlockEntity xray) {
+                    int kv = xray.cycleTubeKv();
+                    sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.6F, 1.2F);
+                    serverPlayer.sendOverlayMessage(Component.translatable("message.earth_life_sciences.xray_kv_set", kv).withStyle(ChatFormatting.AQUA));
+                    return InteractionResult.SUCCESS;
+                }
+                if (this instanceof ClinicDeskBlock || this instanceof AnesthesiaMachineBlock) {
                     int debuffs = 0;
                     if (serverPlayer.hasEffect(MobEffects.POISON)) debuffs++;
                     if (serverPlayer.hasEffect(MobEffects.WITHER)) debuffs++;
@@ -237,11 +299,10 @@ public final class LifeBlocks {
                             String.format("%.1f", serverPlayer.getHealth()),
                             String.format("%.1f", serverPlayer.getMaxHealth()),
                             debuffs,
-                            injuredVillagers));
-                    LoreMachines.claim(be, serverPlayer);
+                            injuredVillagers).withStyle(ChatFormatting.AQUA));
                     return InteractionResult.SUCCESS;
                 }
-                LoreMachines.claim(be, serverPlayer);
+                sl.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.5F, 1.1F);
                 return InteractionResult.SUCCESS;
             }
             if (be instanceof MenuProvider provider && provider.createMenu(0, serverPlayer.getInventory(), serverPlayer) != null) {
@@ -369,15 +430,21 @@ public final class LifeBlocks {
                 return InteractionResult.PASS;
             }
             if (!LifeLoreIntegration.knows(serverPlayer, LifeLoreIntegration.NODE_PLANT_BREEDING)) {
-                serverPlayer.sendOverlayMessage(LifeItems.failMsg("lore_locked"));
+                bankBe.setFaultCode("lore_locked");
+                level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.45F, 0.7F);
                 return InteractionResult.FAIL;
             }
             if (!stack.isEmpty()) {
-                if (stack.has(EarthLifeSciences.GENOTYPE.get())) {
+                LifeComponents.GenotypeComponent geno = stack.get(EarthLifeSciences.GENOTYPE.get());
+                if (geno != null) {
                     String err = bankBe.recordSeed(stack);
                     if (!err.isEmpty()) {
-                        serverPlayer.sendOverlayMessage(LifeItems.failMsg(err));
+                        level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.45F, 0.7F);
                         return InteractionResult.FAIL;
+                    }
+                    level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.65F, 1.25F);
+                    if (level instanceof ServerLevel sl) {
+                        sl.sendParticles(ParticleTypes.SNOWFLAKE, pos.getX() + 0.5D, pos.getY() + 0.9D, pos.getZ() + 0.5D, 6, 0.2D, 0.2D, 0.2D, 0.01D);
                     }
                     return InteractionResult.SUCCESS;
                 } else if (!bankBe.entries().isEmpty()) {
@@ -386,15 +453,17 @@ public final class LifeBlocks {
                         if (!serverPlayer.getInventory().add(out.get())) {
                             serverPlayer.drop(out.get(), false);
                         }
+                        level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.6F, 1.3F);
                         return InteractionResult.SUCCESS;
                     }
-                    serverPlayer.sendOverlayMessage(LifeItems.failMsg("species_mismatch"));
+                    level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.45F, 0.75F);
                     return InteractionResult.FAIL;
                 }
             }
-            boolean knowsGenetics = LifeLoreIntegration.knows(serverPlayer, LifeLoreIntegration.NODE_GENETICS);
-            String msg = knowsGenetics ? bankBe.entries().toString() : ("entries=" + bankBe.entries().size());
-            serverPlayer.sendOverlayMessage(LifeItems.infoMsg("seed_bank_readout", msg));
+            boolean cryo = bankBe.isCryoSealed(level, pos);
+            serverPlayer.sendOverlayMessage(Component.translatable(
+                    cryo ? "message.earth_life_sciences.seed_bank_cryo" : "message.earth_life_sciences.seed_bank_status",
+                    bankBe.entries().size()).withStyle(ChatFormatting.AQUA));
             return InteractionResult.SUCCESS;
         }
     }
@@ -449,6 +518,9 @@ public final class LifeBlocks {
 
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+            if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
+                return super.useWithoutItem(state, level, pos, player, hit);
+            }
             if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer
                     && level.getBlockEntity(pos) instanceof LifeBlockEntities.XrayMachineBlockEntity xrayBe) {
                 return xrayBe.scanPatient(serverLevel, pos, serverPlayer);
@@ -457,7 +529,7 @@ public final class LifeBlocks {
         }
     }
 
-    /** B-046 iv_stand block with has_bag property. */
+    /** Bedside IV Stand supporting direct bag hang/swap, hopper automation, and drip status telemetry. */
     public static final class IvStandBlock extends Block implements EntityBlock {
         public static final BooleanProperty HAS_BAG = BooleanProperty.create("has_bag");
         private static final VoxelShape SHAPE = Block.box(4.0D, 0.0D, 4.0D, 12.0D, 16.0D, 12.0D);
@@ -473,13 +545,16 @@ public final class LifeBlocks {
         }
 
         @Override
-        protected boolean hasAnalogOutputSignal(BlockState state) { return true; }
+        protected boolean hasAnalogOutputSignal(BlockState state) {
+            return true;
+        }
 
         @Override
         protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
             return state.hasProperty(HAS_BAG) && state.getValue(HAS_BAG) ? 15 : 0;
         }
 
+        @Override
         protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
             return SHAPE;
         }
@@ -504,14 +579,31 @@ public final class LifeBlocks {
             }
             if (stack.is(EarthLifeSciences.IV_BAG.get()) && ivBe.bag().isEmpty()) {
                 ivBe.setBag(stack.split(1));
+                level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.65F, 1.2F);
                 return InteractionResult.SUCCESS;
             }
-            if (stack.isEmpty() && !ivBe.bag().isEmpty()) {
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+            if (level.isClientSide() || !(player instanceof ServerPlayer sp)
+                    || !(level.getBlockEntity(pos) instanceof LifeBlockEntities.IvStandBlockEntity ivBe)) {
+                return InteractionResult.SUCCESS;
+            }
+            if (sp.isShiftKeyDown()) {
+                sp.sendOverlayMessage(Component.translatable(
+                        "message.earth_life_sciences.iv_stand_status",
+                        ivBe.bagVolumeMl()).withStyle(ChatFormatting.AQUA));
+                return InteractionResult.SUCCESS;
+            }
+            if (!ivBe.bag().isEmpty()) {
                 ItemStack removed = ivBe.bag();
                 ivBe.setBag(ItemStack.EMPTY);
-                if (!player.getInventory().add(removed)) {
-                    player.drop(removed, false);
+                if (!sp.getInventory().add(removed)) {
+                    sp.drop(removed, false);
                 }
+                level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.6F, 0.95F);
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
@@ -547,7 +639,8 @@ public final class LifeBlocks {
                 return InteractionResult.SUCCESS;
             }
             if (!LifeLoreIntegration.knows(sp, LifeLoreIntegration.NODE_ANESTHESIOLOGY)) {
-                sp.sendOverlayMessage(LifeItems.failMsg("lore_locked"));
+                amBe.setFaultCode("lore_locked");
+                level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.45F, 0.7F);
                 return InteractionResult.FAIL;
             }
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
@@ -555,6 +648,7 @@ public final class LifeBlocks {
             if (fuelOpt.isPresent()) {
                 stack.shrink(1);
                 amBe.loadAgent(fuelOpt.get().agentId(), fuelOpt.get().ticks());
+                level.playSound(null, pos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.6F, 1.25F);
                 return InteractionResult.SUCCESS;
             }
             return super.useWithoutItem(state, level, pos, player, hit);

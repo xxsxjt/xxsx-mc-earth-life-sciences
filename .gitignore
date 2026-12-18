@@ -9,4 +9,4 @@ runs/
 **/gradle.properties
 .idea/
 *.iml
-
+neoforge-26.1.2/libs/

@@ -8,9 +8,11 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -24,7 +26,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
-
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -37,7 +38,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * All 23 biology/medical equipment items and 26 pharmaceutical drug items for Earth: Life Sciences (16 册 §3–§4, catalog/medicine.md).
+ * Biology & clinical equipment items plus pharmaceutical drug items for Earth: Life Sciences (v0.9.5).
+ * Routine failure paths use subtle audio/particle feedback instead of overlay popup spam;
+ * active measurement readouts are 100% localized via message.earth_life_sciences.*.
  */
 public final class LifeItems {
     private static final Map<UUID, Long> ENTITY_SAMPLE_COOLDOWN = new HashMap<>();
@@ -45,12 +48,12 @@ public final class LifeItems {
     private LifeItems() {
     }
 
-    public static Component failMsg(String code) {
-        return Component.translatable("life.earth_life_sciences.fail." + code).withStyle(ChatFormatting.RED);
+    private static void playSoftReject(ServerPlayer player) {
+        player.level().playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.35F, 0.72F);
     }
 
-    public static Component infoMsg(String key, Object... args) {
-        return Component.translatable("life.earth_life_sciences.info." + key, args).withStyle(ChatFormatting.AQUA);
+    private static Component localizedCondition(String cond) {
+        return Component.translatable("message.earth_life_sciences.cond." + (cond == null || cond.isEmpty() ? "normal" : cond));
     }
 
     public static String resolveMicrobeSourceBlock(BlockState state) {
@@ -87,17 +90,17 @@ public final class LifeItems {
             }
             ItemStack stack = context.getItemInHand();
             if (stack.getDamageValue() >= stack.getMaxDamage() - 1 && stack.getMaxDamage() > 0) {
-                serverPlayer.sendOverlayMessage(failMsg("broken"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             String sourceKey = resolveMicrobeSourceBlock(level.getBlockState(context.getClickedPos()));
             if (sourceKey.isEmpty()) {
-                serverPlayer.sendOverlayMessage(failMsg("nothing_to_observe"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             int slideSlot = findItemInInventory(serverPlayer, EarthLifeSciences.SLIDE_KIT.get());
             if (slideSlot < 0) {
-                serverPlayer.sendOverlayMessage(failMsg("no_slide"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             serverPlayer.getInventory().getItem(slideSlot).shrink(1);
@@ -111,10 +114,11 @@ public final class LifeItems {
                 if (!serverPlayer.getInventory().add(sample)) {
                     serverPlayer.drop(sample, false);
                 }
+                level.playSound(null, context.getClickedPos(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.55F, 1.35F);
                 String readout = LifeScienceMath.formatMicroscopeReadout(species, 0.55D, knowsCell);
-                serverPlayer.sendOverlayMessage(infoMsg("microscope_readout", readout));
+                serverPlayer.sendOverlayMessage(Component.translatable("message.earth_life_sciences.microscope_readout", readout).withStyle(ChatFormatting.AQUA));
             } else {
-                serverPlayer.sendOverlayMessage(failMsg("no_microbe_found"));
+                playSoftReject(serverPlayer);
             }
             return InteractionResult.SUCCESS;
         }
@@ -130,17 +134,20 @@ public final class LifeItems {
                 LifeComponents.StrainComponent strain = off.getOrDefault(EarthLifeSciences.STRAIN.get(), LifeComponents.StrainComponent.DEFAULT);
                 off.set(EarthLifeSciences.STRAIN.get(), strain.withIdentified(true));
                 String readout = LifeScienceMath.formatMicroscopeReadout(strain.species(), strain.purity(), knowsCell);
-                serverPlayer.sendOverlayMessage(infoMsg("microscope_readout", readout));
+                level.playSound(null, serverPlayer.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.45F, 1.25F);
+                serverPlayer.sendOverlayMessage(Component.translatable("message.earth_life_sciences.microscope_readout", readout).withStyle(ChatFormatting.AQUA));
                 return InteractionResult.SUCCESS;
             }
             if (off.is(EarthLifeSciences.TISSUE_SAMPLE.get())) {
                 LifeComponents.SpecimenData spec = off.getOrDefault(EarthLifeSciences.SPECIMEN.get(), LifeComponents.SpecimenData.EMPTY);
                 off.set(EarthLifeSciences.SPECIMEN.get(), new LifeComponents.SpecimenData(spec.species(), "tissue", true));
-                String readout = knowsCell ? ("cell:" + (spec.species().isEmpty() ? "animal" : spec.species())) : "has_cells";
-                serverPlayer.sendOverlayMessage(infoMsg("microscope_readout", readout));
+                level.playSound(null, serverPlayer.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.45F, 1.25F);
+                serverPlayer.sendOverlayMessage(Component.translatable(
+                        knowsCell ? "message.earth_life_sciences.microscope_tissue_detail" : "message.earth_life_sciences.microscope_tissue_basic",
+                        spec.species().isEmpty() ? "animal" : spec.species()).withStyle(ChatFormatting.AQUA));
                 return InteractionResult.SUCCESS;
             }
-            serverPlayer.sendOverlayMessage(failMsg("nothing_to_observe"));
+            playSoftReject(serverPlayer);
             return InteractionResult.FAIL;
         }
     }
@@ -158,7 +165,7 @@ public final class LifeItems {
             }
             LifeComponents.SpecimenData data = stack.getOrDefault(EarthLifeSciences.SPECIMEN.get(), LifeComponents.SpecimenData.EMPTY);
             if (!"empty".equals(data.kind()) && !data.species().isEmpty()) {
-                serverPlayer.sendOverlayMessage(failMsg("jar_full"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             Identifier typeId = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
@@ -169,7 +176,7 @@ public final class LifeItems {
                 default -> "";
             };
             if (kind.isEmpty()) {
-                serverPlayer.sendOverlayMessage(failMsg("not_collectable"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             ItemStack filled = new ItemStack(EarthLifeSciences.SPECIMEN_JAR.get(), 1);
@@ -180,6 +187,7 @@ public final class LifeItems {
             } else if (!serverPlayer.getInventory().add(filled)) {
                 serverPlayer.drop(filled, false);
             }
+            serverPlayer.level().playSound(null, target.blockPosition(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 0.7F, 1.15F);
             target.discard();
             return InteractionResult.SUCCESS;
         }
@@ -203,11 +211,14 @@ public final class LifeItems {
                 } else if (!serverPlayer.getInventory().add(filled)) {
                     serverPlayer.drop(filled, false);
                 }
+                level.playSound(null, serverPlayer.blockPosition(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 0.65F, 1.2F);
                 return InteractionResult.SUCCESS;
             }
-            boolean knowsZoo = LifeLoreIntegration.knows(serverPlayer, LifeLoreIntegration.NODE_ZOOLOGY);
-            String msg = knowsZoo ? (data.species() + " [" + data.kind() + "]") : (data.species().isEmpty() ? "empty" : data.species());
-            serverPlayer.sendOverlayMessage(infoMsg("specimen_readout", msg));
+            if (data.species().isEmpty()) {
+                playSoftReject(serverPlayer);
+                return InteractionResult.PASS;
+            }
+            serverPlayer.sendOverlayMessage(Component.translatable("message.earth_life_sciences.specimen_readout", data.species()).withStyle(ChatFormatting.AQUA));
             return InteractionResult.SUCCESS;
         }
     }
@@ -226,10 +237,10 @@ public final class LifeItems {
             ItemStack stack = serverPlayer.getItemInHand(hand);
             LifeComponents.FieldGuideData guide = stack.getOrDefault(EarthLifeSciences.FIELD_GUIDE_DATA.get(), LifeComponents.FieldGuideData.EMPTY);
             boolean knowsNat = LifeLoreIntegration.knows(serverPlayer, LifeLoreIntegration.NODE_NATURAL_HISTORY);
-            String summary = knowsNat
-                    ? ("seen=" + guide.seen().size() + ", pressed=" + guide.pressed().size() + " (habitat/diet unlocked)")
-                    : ("seen=" + guide.seen().size() + ", pressed=" + guide.pressed().size());
-            serverPlayer.sendOverlayMessage(infoMsg("field_guide_summary", summary));
+            level.playSound(null, serverPlayer.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.7F, 1.05F);
+            serverPlayer.sendOverlayMessage(Component.translatable(
+                    knowsNat ? "message.earth_life_sciences.field_guide_detail" : "message.earth_life_sciences.field_guide_basic",
+                    guide.seen().size(), guide.pressed().size()).withStyle(ChatFormatting.AQUA));
             return InteractionResult.SUCCESS;
         }
     }
@@ -249,24 +260,29 @@ public final class LifeItems {
             }
             ItemStack stack = context.getItemInHand();
             if (stack.getDamageValue() >= stack.getMaxDamage()) {
-                serverPlayer.sendOverlayMessage(failMsg("kit_empty"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             String sourceKey = resolveMicrobeSourceBlock(level.getBlockState(context.getClickedPos()));
             if (sourceKey.isEmpty()) {
-                serverPlayer.sendOverlayMessage(failMsg("not_sampleable"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             stack.setDamageValue(stack.getDamageValue() + 1);
             Optional<String> rolled = LifeScienceMath.sampleMicrobeFromSource(sourceKey, level.getRandom().nextDouble());
             if (rolled.isEmpty()) {
-                serverPlayer.sendOverlayMessage(failMsg("no_microbe_found"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             ItemStack sample = new ItemStack(EarthLifeSciences.MICROBE_SAMPLE.get(), 1);
             sample.set(EarthLifeSciences.STRAIN.get(), new LifeComponents.StrainComponent(rolled.get(), "none", false, 0.50D, 0, false));
             if (!serverPlayer.getInventory().add(sample)) {
                 serverPlayer.drop(sample, false);
+            }
+            level.playSound(null, context.getClickedPos(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 0.65F, 1.25F);
+            if (level instanceof ServerLevel sl) {
+                BlockPos cp = context.getClickedPos();
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, cp.getX() + 0.5D, cp.getY() + 1.0D, cp.getZ() + 0.5D, 4, 0.2D, 0.1D, 0.2D, 0.01D);
             }
             return InteractionResult.SUCCESS;
         }
@@ -277,19 +293,18 @@ public final class LifeItems {
                 return InteractionResult.SUCCESS;
             }
             if (stack.getDamageValue() >= stack.getMaxDamage()) {
-                serverPlayer.sendOverlayMessage(failMsg("kit_empty"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
-            boolean validEntity = target instanceof Animal || target.getType().getCategory().isFriendly() || target instanceof Villager
-                    || (target instanceof TamableAnimal ta && ta.isTame()) || target instanceof Player;
-            if (!validEntity) {
-                serverPlayer.sendOverlayMessage(failMsg("not_sampleable"));
+            boolean isAnimal = target instanceof Animal || target instanceof TamableAnimal;
+            if (!isAnimal) {
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             long now = serverPlayer.level().getGameTime();
             long until = ENTITY_SAMPLE_COOLDOWN.getOrDefault(target.getUUID(), 0L);
             if (now < until) {
-                serverPlayer.sendOverlayMessage(failMsg("sample_cooldown"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             ENTITY_SAMPLE_COOLDOWN.put(target.getUUID(), now + LifeScienceMath.SAMPLE_COOLDOWN_TICKS);
@@ -300,6 +315,7 @@ public final class LifeItems {
             if (!serverPlayer.getInventory().add(tissue)) {
                 serverPlayer.drop(tissue, false);
             }
+            serverPlayer.level().playSound(null, target.blockPosition(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 0.6F, 1.2F);
             return InteractionResult.SUCCESS;
         }
 
@@ -310,20 +326,20 @@ public final class LifeItems {
             }
             ItemStack stack = serverPlayer.getItemInHand(hand);
             if (stack.getDamageValue() >= stack.getMaxDamage()) {
-                serverPlayer.sendOverlayMessage(failMsg("kit_empty"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             ItemStack off = serverPlayer.getOffhandItem();
             Identifier offId = BuiltInRegistries.ITEM.getKey(off.getItem());
             String sourceKey = LifeSurvivalCompat.resolveMicrobeSampleSource(offId.toString());
             if (sourceKey.isEmpty()) {
-                serverPlayer.sendOverlayMessage(failMsg("not_sampleable"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             stack.setDamageValue(stack.getDamageValue() + 1);
             Optional<String> rolled = LifeScienceMath.sampleMicrobeFromSource(sourceKey, level.getRandom().nextDouble());
             if (rolled.isEmpty()) {
-                serverPlayer.sendOverlayMessage(failMsg("no_microbe_found"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             ItemStack sample = new ItemStack(EarthLifeSciences.MICROBE_SAMPLE.get(), 1);
@@ -331,6 +347,7 @@ public final class LifeItems {
             if (!serverPlayer.getInventory().add(sample)) {
                 serverPlayer.drop(sample, false);
             }
+            level.playSound(null, serverPlayer.blockPosition(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 0.65F, 1.25F);
             return InteractionResult.SUCCESS;
         }
     }
@@ -348,14 +365,14 @@ public final class LifeItems {
             }
             ItemStack press = serverPlayer.getItemInHand(hand);
             if (press.getDamageValue() >= press.getMaxDamage()) {
-                serverPlayer.sendOverlayMessage(failMsg("broken"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             ItemStack off = serverPlayer.getOffhandItem();
             boolean isPlant = off.is(ItemTags.FLOWERS) || off.is(ItemTags.SAPLINGS) || off.is(ItemTags.LEAVES)
                     || off.has(EarthLifeSciences.HERB.get());
             if (off.isEmpty() || !isPlant) {
-                serverPlayer.sendOverlayMessage(failMsg("not_a_plant"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             Identifier plantId = BuiltInRegistries.ITEM.getKey(off.getItem());
@@ -367,6 +384,7 @@ public final class LifeItems {
                 serverPlayer.drop(specimen, false);
             }
             recordPressedInGuide(serverPlayer, plantId.toString());
+            level.playSound(null, serverPlayer.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.75F, 1.1F);
             return InteractionResult.SUCCESS;
         }
     }
@@ -383,12 +401,12 @@ public final class LifeItems {
                 return InteractionResult.SUCCESS;
             }
             if (!LifeLoreIntegration.knows(serverPlayer, LifeLoreIntegration.NODE_ECOLOGY)) {
-                serverPlayer.sendOverlayMessage(failMsg("lore_locked"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             ItemStack stack = serverPlayer.getItemInHand(hand);
             if (serverPlayer.getCooldowns().isOnCooldown(stack)) {
-                serverPlayer.sendOverlayMessage(failMsg("cooldown"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             serverPlayer.getCooldowns().addCooldown(stack, 600);
@@ -408,7 +426,8 @@ public final class LifeItems {
                 }
             }
             int index = (int) Math.min(100L, entityKinds * 8L + plantBlocks * 2L);
-            serverPlayer.sendOverlayMessage(infoMsg("ecology_index", index, entityKinds));
+            level.playSound(null, origin, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6F, 1.2F);
+            serverPlayer.sendOverlayMessage(Component.translatable("message.earth_life_sciences.ecology_index", index, entityKinds).withStyle(ChatFormatting.GREEN));
             return InteractionResult.SUCCESS;
         }
     }
@@ -437,28 +456,36 @@ public final class LifeItems {
 
         public static InteractionResult inspectTarget(ServerPlayer doctor, LivingEntity target) {
             if (!(target instanceof Player || target instanceof Villager)) {
-                doctor.sendOverlayMessage(failMsg("no_target"));
+                playSoftReject(doctor);
                 return InteractionResult.FAIL;
             }
             doctor.level().playSound(null, doctor.blockPosition(), EarthLifeSciences.SOUND_STETHOSCOPE.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
             boolean knowsDiag = LifeLoreIntegration.knows(doctor, LifeLoreIntegration.NODE_DIAGNOSTICS);
+            Component readout;
             if (target instanceof Player patient) {
                 EarthHumanCompat.VitalsSnapshot snap = EarthHumanCompat.snapshot(patient);
                 if (!knowsDiag) {
-                    doctor.sendOverlayMessage(infoMsg("stethoscope_coarse", snap.abnormal() ? "abnormal" : "normal"));
+                    readout = Component.translatable(
+                            snap.abnormal() ? "message.earth_life_sciences.stethoscope_abnormal" : "message.earth_life_sciences.stethoscope_normal")
+                            .withStyle(snap.abnormal() ? ChatFormatting.GOLD : ChatFormatting.AQUA);
                 } else if (snap.linked()) {
-                    doctor.sendOverlayMessage(infoMsg("stethoscope_detailed",
-                            String.format(Locale.ROOT, "Fatigue=%.1f Load=%.1f Head=%.0f%% Body=%.0f%%",
-                                    snap.fatigue(), snap.exertionLoad(), snap.headIntegrity() * 100.0D, snap.bodyIntegrity() * 100.0D)));
+                    readout = Component.translatable("message.earth_life_sciences.stethoscope_detailed",
+                            String.format(Locale.ROOT, "%.0f", snap.fatigue()),
+                            String.format(Locale.ROOT, "%.0f", snap.headIntegrity() * 100.0D),
+                            String.format(Locale.ROOT, "%.0f", snap.bodyIntegrity() * 100.0D)).withStyle(ChatFormatting.AQUA);
                 } else {
-                    doctor.sendOverlayMessage(infoMsg("stethoscope_fallback",
-                            String.format(Locale.ROOT, "HP=%.1f/%.1f Effects=%d",
-                                    patient.getHealth(), patient.getMaxHealth(), patient.getActiveEffects().size())));
+                    readout = Component.translatable("message.earth_life_sciences.stethoscope_vitals",
+                            String.format(Locale.ROOT, "%.1f", patient.getHealth()),
+                            String.format(Locale.ROOT, "%.1f", patient.getMaxHealth()),
+                            patient.getActiveEffects().size()).withStyle(ChatFormatting.AQUA);
                 }
             } else {
-                doctor.sendOverlayMessage(infoMsg("stethoscope_fallback",
-                        String.format(Locale.ROOT, "HP=%.1f/%.1f", target.getHealth(), target.getMaxHealth())));
+                readout = Component.translatable("message.earth_life_sciences.stethoscope_vitals",
+                        String.format(Locale.ROOT, "%.1f", target.getHealth()),
+                        String.format(Locale.ROOT, "%.1f", target.getMaxHealth()),
+                        target.getActiveEffects().size()).withStyle(ChatFormatting.AQUA);
             }
+            doctor.sendOverlayMessage(readout);
             return InteractionResult.SUCCESS;
         }
     }
@@ -487,23 +514,29 @@ public final class LifeItems {
 
         private static InteractionResult measure(ServerPlayer doctor, LivingEntity target) {
             if (!(target instanceof Player || target instanceof Villager)) {
-                doctor.sendOverlayMessage(failMsg("no_target"));
+                playSoftReject(doctor);
                 return InteractionResult.FAIL;
             }
             boolean knowsDiag = LifeLoreIntegration.knows(doctor, LifeLoreIntegration.NODE_DIAGNOSTICS);
+            Component readout;
             if (target instanceof Player patient && EarthHumanCompat.isLoaded()) {
                 EarthHumanCompat.VitalsSnapshot snap = EarthHumanCompat.snapshot(patient);
                 if (knowsDiag) {
-                    doctor.sendOverlayMessage(infoMsg("thermometer_precise", String.format(Locale.ROOT, "%.1f K", snap.bodyTemperature())));
+                    double celsius = snap.bodyTemperature() - 273.15D;
+                    readout = Component.translatable("message.earth_life_sciences.thermometer_precise",
+                            String.format(Locale.ROOT, "%.1f", celsius)).withStyle(ChatFormatting.AQUA);
                 } else {
-                    String band = snap.bodyTemperature() > 311.0D ? "fever" : (snap.bodyTemperature() < 309.0D ? "hypothermia" : "normal");
-                    doctor.sendOverlayMessage(infoMsg("thermometer_band", band));
+                    String bandKey = snap.bodyTemperature() > 311.0D ? "message.earth_life_sciences.temp_fever"
+                            : (snap.bodyTemperature() < 309.0D ? "message.earth_life_sciences.temp_hypothermia" : "message.earth_life_sciences.temp_normal");
+                    readout = Component.translatable(bandKey).withStyle(ChatFormatting.AQUA);
                 }
             } else {
                 float biomeTemp = doctor.level().getBiome(target.blockPosition()).value().getBaseTemperature();
-                double envK = 273.15D + biomeTemp * 20.0D;
-                doctor.sendOverlayMessage(infoMsg("thermometer_env", String.format(Locale.ROOT, "%.1f K (Earth Human not installed)", envK)));
+                double envC = biomeTemp * 20.0D;
+                readout = Component.translatable("message.earth_life_sciences.thermometer_env",
+                        String.format(Locale.ROOT, "%.1f", envC)).withStyle(ChatFormatting.AQUA);
             }
+            doctor.sendOverlayMessage(readout);
             return InteractionResult.SUCCESS;
         }
     }
@@ -531,17 +564,14 @@ public final class LifeItems {
         }
 
         private static InteractionResult diagnose(ServerPlayer doctor, ItemStack kit, LivingEntity patient) {
-            if (!LifeLoreIntegration.knows(doctor, LifeLoreIntegration.NODE_LABORATORY_MEDICINE)) {
-                doctor.sendOverlayMessage(failMsg("lore_locked"));
-                return InteractionResult.FAIL;
-            }
-            if (kit.getDamageValue() >= kit.getMaxDamage()) {
-                doctor.sendOverlayMessage(failMsg("kit_empty"));
+            if (!LifeLoreIntegration.knows(doctor, LifeLoreIntegration.NODE_LABORATORY_MEDICINE)
+                    || kit.getDamageValue() >= kit.getMaxDamage()) {
+                playSoftReject(doctor);
                 return InteractionResult.FAIL;
             }
             ItemStack off = doctor.getOffhandItem();
             if (!off.is(EarthLifeSciences.PATIENT_CHART.get())) {
-                doctor.sendOverlayMessage(failMsg("no_chart"));
+                playSoftReject(doctor);
                 return InteractionResult.FAIL;
             }
             kit.setDamageValue(kit.getDamageValue() + 1);
@@ -555,7 +585,8 @@ public final class LifeItems {
             LifeComponents.MedicalAttachment att = patient.getData(EarthLifeSciences.MEDICAL_ATTACHMENT.get());
             att.markDiagnosed(doctor.level().getGameTime() + 24000L);
             patient.setData(EarthLifeSciences.MEDICAL_ATTACHMENT.get(), att);
-            doctor.sendOverlayMessage(infoMsg("diagnosed", cond));
+            doctor.level().playSound(null, doctor.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.65F, 1.15F);
+            doctor.sendOverlayMessage(Component.translatable("message.earth_life_sciences.diagnosed", localizedCondition(cond)).withStyle(ChatFormatting.AQUA));
             return InteractionResult.SUCCESS;
         }
     }
@@ -571,7 +602,7 @@ public final class LifeItems {
             if (player.level().isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
                 return InteractionResult.SUCCESS;
             }
-            return runBloodTest(serverPlayer, stack, target);
+            return runTest(serverPlayer, stack, target);
         }
 
         @Override
@@ -579,21 +610,18 @@ public final class LifeItems {
             if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
                 return InteractionResult.SUCCESS;
             }
-            return runBloodTest(serverPlayer, serverPlayer.getItemInHand(hand), serverPlayer);
+            return runTest(serverPlayer, serverPlayer.getItemInHand(hand), serverPlayer);
         }
 
-        private static InteractionResult runBloodTest(ServerPlayer doctor, ItemStack kit, LivingEntity patient) {
-            if (!LifeLoreIntegration.knows(doctor, LifeLoreIntegration.NODE_LABORATORY_MEDICINE)) {
-                doctor.sendOverlayMessage(failMsg("lore_locked"));
-                return InteractionResult.FAIL;
-            }
-            if (findItemInInventory(doctor, EarthLifeSciences.MICROSCOPE.get()) < 0) {
-                doctor.sendOverlayMessage(failMsg("no_microscope"));
+        private static InteractionResult runTest(ServerPlayer doctor, ItemStack kit, LivingEntity patient) {
+            if (!LifeLoreIntegration.knows(doctor, LifeLoreIntegration.NODE_LABORATORY_MEDICINE)
+                    || findItemInInventory(doctor, EarthLifeSciences.MICROSCOPE.get()) < 0) {
+                playSoftReject(doctor);
                 return InteractionResult.FAIL;
             }
             ItemStack off = doctor.getOffhandItem();
             if (!off.is(EarthLifeSciences.PATIENT_CHART.get())) {
-                doctor.sendOverlayMessage(failMsg("no_chart"));
+                playSoftReject(doctor);
                 return InteractionResult.FAIL;
             }
             kit.shrink(1);
@@ -607,7 +635,8 @@ public final class LifeItems {
             LifeComponents.MedicalAttachment att = patient.getData(EarthLifeSciences.MEDICAL_ATTACHMENT.get());
             att.markDiagnosed(doctor.level().getGameTime() + 24000L);
             patient.setData(EarthLifeSciences.MEDICAL_ATTACHMENT.get(), att);
-            doctor.sendOverlayMessage(infoMsg("blood_test_result", cond));
+            doctor.level().playSound(null, doctor.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.55F, 1.3F);
+            doctor.sendOverlayMessage(Component.translatable("message.earth_life_sciences.blood_test_result", localizedCondition(cond)).withStyle(ChatFormatting.AQUA));
             return InteractionResult.SUCCESS;
         }
     }
@@ -625,16 +654,13 @@ public final class LifeItems {
             }
             ItemStack stack = serverPlayer.getItemInHand(hand);
             LifeComponents.PatientChartData data = stack.getOrDefault(EarthLifeSciences.CHART_DATA.get(), LifeComponents.PatientChartData.EMPTY);
-            boolean knowsInf = LifeLoreIntegration.knows(serverPlayer, LifeLoreIntegration.NODE_INFECTIOUS_DISEASE);
-            if (data.entries().isEmpty()) {
-                serverPlayer.sendOverlayMessage(infoMsg("chart_empty"));
-            } else {
-                LifeComponents.ChartEntry last = data.entries().get(data.entries().size() - 1);
-                String text = knowsInf
-                        ? (last.condition() + " (sev=" + String.format(Locale.ROOT, "%.2f", last.severity()) + ", rx=" + last.treatment() + ")")
-                        : last.condition();
-                serverPlayer.sendOverlayMessage(infoMsg("chart_readout", text));
-            }
+            level.playSound(null, serverPlayer.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.6F, 1.0F);
+            Component readout = data.entries().isEmpty()
+                    ? Component.translatable("message.earth_life_sciences.chart_empty").withStyle(ChatFormatting.GRAY)
+                    : Component.translatable("message.earth_life_sciences.chart_readout",
+                            localizedCondition(data.entries().get(data.entries().size() - 1).condition()),
+                            data.entries().size()).withStyle(ChatFormatting.AQUA);
+            serverPlayer.sendOverlayMessage(readout);
             return InteractionResult.SUCCESS;
         }
     }
@@ -660,11 +686,10 @@ public final class LifeItems {
             boolean onTable = isNearOperatingTable(surgeon.level(), patient.blockPosition());
             boolean hasAnesthesia = isNearActiveAnesthesia(surgeon.level(), patient.blockPosition());
             boolean sterile = LifeLoreIntegration.isSterile(kit);
-
             LifeScienceMath.SurgeryOutcome outcome = LifeScienceMath.evaluateSurgery(
                     knowsSurgery, selfSurgery, onTable, hasAnesthesia, hasKit, sterile, part);
             if (!outcome.success()) {
-                surgeon.sendOverlayMessage(failMsg(outcome.failCode()));
+                playSoftReject(surgeon);
                 return InteractionResult.FAIL;
             }
             kit.setDamageValue(kit.getDamageValue() + 1);
@@ -678,7 +703,11 @@ public final class LifeItems {
             if (outcome.infected()) {
                 EarthHumanCompat.addConditionOrFallback(patient, "wound_infection", 0.3D, 100);
             }
-            surgeon.sendOverlayMessage(infoMsg("surgery_complete", outcome.part()));
+            surgeon.level().playSound(null, patient.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 1.25F);
+            if (surgeon.level() instanceof ServerLevel sl) {
+                sl.sendParticles(ParticleTypes.HEART, patient.getX(), patient.getY() + 1.4D, patient.getZ(), 8, 0.35D, 0.25D, 0.35D, 0.02D);
+            }
+            surgeon.sendOverlayMessage(Component.translatable("message.earth_life_sciences.surgery_complete").withStyle(ChatFormatting.GREEN));
             return InteractionResult.SUCCESS;
         }
     }
@@ -714,12 +743,9 @@ public final class LifeItems {
         public static InteractionResult vaccinate(ServerPlayer doctor, ItemStack vaccine, LivingEntity target) {
             ItemStack off = doctor.getOffhandItem();
             Identifier offId = BuiltInRegistries.ITEM.getKey(off.getItem());
-            if (!LifeSurvivalCompat.isSyringeDeliveryItem(offId.toString())) {
-                doctor.sendOverlayMessage(failMsg("no_syringe"));
-                return InteractionResult.FAIL;
-            }
-            if (!(target instanceof Player || target instanceof Villager)) {
-                doctor.sendOverlayMessage(failMsg("no_target"));
+            if (!LifeSurvivalCompat.isSyringeDeliveryItem(offId.toString())
+                    || !(target instanceof Player || target instanceof Villager)) {
+                playSoftReject(doctor);
                 return InteractionResult.FAIL;
             }
             LifeComponents.SpecimenData spec = vaccine.getOrDefault(EarthLifeSciences.SPECIMEN.get(),
@@ -728,18 +754,22 @@ public final class LifeItems {
             long now = doctor.level().getGameTime();
             LifeComponents.MedicalAttachment att = target.getData(EarthLifeSciences.MEDICAL_ATTACHMENT.get());
             if (att.isImmune(conditionTarget, now)) {
-                doctor.sendOverlayMessage(failMsg("already_immune"));
+                playSoftReject(doctor);
                 return InteractionResult.FAIL;
             }
             att.immunize(conditionTarget, now + LifeScienceMath.VACCINE_IMMUNITY_TICKS);
             target.setData(EarthLifeSciences.MEDICAL_ATTACHMENT.get(), att);
             vaccine.shrink(1);
-            doctor.sendOverlayMessage(infoMsg("vaccinated", conditionTarget));
+            doctor.level().playSound(null, target.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7F, 1.35F);
+            if (doctor.level() instanceof ServerLevel sl) {
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, target.getX(), target.getY() + 1.3D, target.getZ(), 6, 0.3D, 0.25D, 0.3D, 0.02D);
+            }
+            doctor.sendOverlayMessage(Component.translatable("message.earth_life_sciences.vaccinated", localizedCondition(conditionTarget)).withStyle(ChatFormatting.GREEN));
             return InteractionResult.SUCCESS;
         }
     }
 
-    /** Pharmaceutical drug item (catalog/medicine.md §三–§五, owner: life). */
+    /** Pharmaceutical drug item. */
     public static final class LifeDrugItem extends Item {
         private final String drugSlug;
         private final String category;
@@ -767,16 +797,16 @@ public final class LifeItems {
             PharmaceuticalComponent pharma = stack.getOrDefault(EarthLifeSciences.PHARMACEUTICAL.get(),
                     new PharmaceuticalComponent(1, drugSlug, Grade.COMMON, 0.90D, 100, PharmaceuticalComponent.Form.TABLET, "", ""));
             if (pharma.form() == PharmaceuticalComponent.Form.INJECTION && pharma.purity() < 0.95D) {
-                serverPlayer.sendOverlayMessage(failMsg("contaminated"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             LifeComponents.MedicalAttachment att = serverPlayer.getData(EarthLifeSciences.MEDICAL_ATTACHMENT.get());
             if (chronic && att.diagnosedUntil() < level.getGameTime()) {
-                serverPlayer.sendOverlayMessage(failMsg("ineffective"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             if (!"naloxone".equals(category) && !EarthHumanCompat.needsTreatment(serverPlayer)) {
-                serverPlayer.sendOverlayMessage(failMsg("ineffective"));
+                playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
             }
             serverPlayer.getCooldowns().addCooldown(stack, 1200);

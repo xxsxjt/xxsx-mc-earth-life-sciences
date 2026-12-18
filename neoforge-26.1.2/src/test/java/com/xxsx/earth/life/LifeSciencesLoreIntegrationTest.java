@@ -18,7 +18,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Enumeration;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -41,10 +44,10 @@ class LifeSciencesLoreIntegrationTest {
         );
         assertEquals(38, lifeNodes.size(), "Expected 17 BIO + 21 MED = 38 nodes");
 
-        List<NodeDef> eomNodes = loadNodes(
-                resolveSibling("xxsx-mc-earth-core", "earth_core", "earth_core"),
-                "earth_core"
-        );
+        Path coreNodesDir = resolveSibling("xxsx-mc-earth-core", "earth_core", "earth_core");
+        List<NodeDef> eomNodes = Files.isDirectory(coreNodesDir)
+                ? loadNodes(coreNodesDir, "earth_core")
+                : loadNodesFromJar(Path.of("libs/earth-core-neoforge-26.1.2-beta.jar"), "earth_core");
         List<NodeDef> combined = new ArrayList<>();
         combined.addAll(eomNodes);
         combined.addAll(lifeNodes);
@@ -172,5 +175,63 @@ class LifeSciencesLoreIntegrationTest {
             }
         }
         return list;
+    }
+
+    private static List<NodeDef> loadNodesFromJar(Path jarPath, String ownerNamespace) throws IOException {
+        List<NodeDef> list = new ArrayList<>();
+        String prefix = "data/" + ownerNamespace + "/earth_lore/knowledge_node/";
+        try (ZipFile zip = new ZipFile(jarPath.toFile())) {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                String name = entry.getName();
+                if (!entry.isDirectory() && name.startsWith(prefix) && name.endsWith(".json")) {
+                    String rel = name.substring(prefix.length(), name.length() - 5);
+                    String id = ownerNamespace + ":" + rel;
+                    String content = new String(zip.getInputStream(entry).readAllBytes(), StandardCharsets.UTF_8);
+                    list.add(parseNodeJson(id, ownerNamespace, content));
+                }
+            }
+        }
+        return list;
+    }
+
+    private static NodeDef parseNodeJson(String id, String ownerNamespace, String content) {
+        JsonObject obj = JsonParser.parseString(content).getAsJsonObject();
+        String discipline = obj.get("discipline").getAsString();
+        int tier = obj.get("tier").getAsInt();
+        Gate gate = Gate.parse(obj.get("gate").getAsString()).orElseThrow();
+        List<Prereq> requires = new ArrayList<>();
+        if (obj.has("requires") && obj.get("requires").isJsonArray()) {
+            for (JsonElement reqEl : obj.getAsJsonArray("requires")) {
+                if (reqEl.isJsonPrimitive()) {
+                    requires.add(new Prereq.All(reqEl.getAsString()));
+                } else if (reqEl.isJsonObject()) {
+                    JsonObject reqObj = reqEl.getAsJsonObject();
+                    if (reqObj.has("all")) {
+                        requires.add(new Prereq.All(reqObj.get("all").getAsString()));
+                    } else if (reqObj.has("any")) {
+                        List<String> members = new ArrayList<>();
+                        reqObj.getAsJsonArray("any").forEach(m -> members.add(m.getAsString()));
+                        requires.add(new Prereq.Any(members));
+                    }
+                }
+            }
+        }
+        List<String> unlockKeys = new ArrayList<>();
+        if (obj.has("unlocks") && obj.get("unlocks").isJsonArray()) {
+            for (JsonElement uEl : obj.getAsJsonArray("unlocks")) {
+                if (uEl.isJsonPrimitive()) {
+                    unlockKeys.add(uEl.getAsString());
+                } else if (uEl.isJsonObject()) {
+                    JsonObject uObj = uEl.getAsJsonObject();
+                    Map.Entry<String, JsonElement> e = uObj.entrySet().iterator().next();
+                    String kind = e.getKey();
+                    String val = e.getValue().getAsString();
+                    unlockKeys.add("capstone".equals(kind) ? ("capstone:" + val + "@" + ownerNamespace) : (kind + ":" + val));
+                }
+            }
+        }
+        return new NodeDef(id, discipline, tier, gate, requires, unlockKeys, false);
     }
 }

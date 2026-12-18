@@ -1,40 +1,41 @@
 package com.xxsx.earth.life;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.world.Containers;
-import net.minecraft.world.WorldlyContainer;
-import org.jetbrains.annotations.Nullable;
-import net.minecraft.world.InteractionResult;
-
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.xxsx.earth.lore.api.GateResult;
-import com.xxsx.earth.lore.api.LoreApi;
-import com.xxsx.earth.lore.api.LoreMachines;
-import com.xxsx.earth.core.api.v1.EarthCoreApi;
 import com.xxsx.earth.core.component.EarthCoreComponents;
 import com.xxsx.earth.core.component.MaterialBatch;
+import com.xxsx.earth.core.api.v1.EarthCoreApi;
 import com.xxsx.earth.core.energy.EnergyRegistry;
 import com.xxsx.earth.core.energy.EnergyStorage;
 import com.xxsx.earth.core.energy.EnergyTransferResult;
+import com.xxsx.earth.lore.api.GateResult;
+import com.xxsx.earth.lore.api.LoreApi;
+import com.xxsx.earth.lore.api.LoreMachines;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -47,9 +48,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,16 +60,42 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 
 /**
- * All 12 BlockEntities for Earth: Life Sciences (16 册 §3–§4).
+ * All 12 BlockEntities for Earth: Life Sciences (v0.9.5).
+ * Each device implements distinct closed-loop gameplay mechanics, strict WorldlyContainer
+ * hopper filtering, physical direct feeding, and 7-field GUI telemetry.
  */
 public final class LifeBlockEntities {
+
     private LifeBlockEntities() {
     }
 
-    /** Common powered container machine base implementing ElectricEnergyStorage. */
+    /** Common powered container machine base implementing ElectricEnergyStorage & strict WorldlyContainer. */
     public abstract static class PoweredMachineBlockEntity extends BaseContainerBlockEntity implements EnergyStorage, WorldlyContainer {
+        protected NonNullList<ItemStack> items;
+        protected int progress;
+        protected int maxProgress;
+        protected int energyStored;
+        protected int maxEnergy;
+        protected String fault = "";
+        protected boolean lastActive = false;
+
+        public abstract int deviceKindId();
+
+        public int auxMetric() {
+            return 0;
+        }
+
         public int outputSlotStart() {
             return items.size() <= 1 ? 0 : items.size() - 1;
+        }
+
+        @Override
+        public boolean canPlaceItem(int index, ItemStack stack) {
+            if (index < 0 || index >= items.size() || stack == null || stack.isEmpty()) {
+                return false;
+            }
+            String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            return LifeDeviceMechanics.isValidInputForDevice(deviceKindId(), index, itemId);
         }
 
         @Override
@@ -89,7 +117,8 @@ public final class LifeBlockEntities {
 
         @Override
         public boolean canPlaceItemThroughFace(int index, ItemStack stack, @Nullable Direction direction) {
-            return direction != Direction.DOWN && index < outputSlotStart();
+            int inLimit = items.size() <= 1 ? 1 : outputSlotStart();
+            return direction != Direction.DOWN && index >= 0 && index < inLimit && canPlaceItem(index, stack);
         }
 
         @Override
@@ -97,7 +126,33 @@ public final class LifeBlockEntities {
             return direction == Direction.DOWN && index >= outputSlotStart();
         }
 
-        protected NonNullList<ItemStack> items;
+        /** Physical direct feeding from player right-click: inserts 1 item into the first matching input slot. */
+        public boolean tryDirectFeed(ItemStack held) {
+            if (held == null || held.isEmpty()) {
+                return false;
+            }
+            int inLimit = items.size() <= 1 ? items.size() : Math.min(items.size(), outputSlotStart());
+            for (int i = 0; i < inLimit; i++) {
+                if (!canPlaceItem(i, held)) {
+                    continue;
+                }
+                ItemStack existing = items.get(i);
+                if (existing.isEmpty()) {
+                    items.set(i, held.split(1));
+                    setChanged();
+                    syncToClient();
+                    return true;
+                }
+                if (ItemStack.isSameItemSameComponents(existing, held) && existing.getCount() < existing.getMaxStackSize()) {
+                    existing.grow(1);
+                    held.shrink(1);
+                    setChanged();
+                    syncToClient();
+                    return true;
+                }
+            }
+            return false;
+        }
 
         public ItemStack getDisplayItem() {
             for (ItemStack s : items) {
@@ -106,7 +161,9 @@ public final class LifeBlockEntities {
             return ItemStack.EMPTY;
         }
 
-        public int getProgressValue() { return progress; }
+        public int getProgressValue() {
+            return progress;
+        }
 
         public void syncToClient() {
             if (level != null && !level.isClientSide()) {
@@ -133,11 +190,6 @@ public final class LifeBlockEntities {
                 level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
             }
         }
-        protected int progress;
-        protected int maxProgress;
-        protected int energyStored;
-        protected int maxEnergy;
-        protected String fault = "";
 
         protected final ContainerData data = new ContainerData() {
             @Override
@@ -147,6 +199,9 @@ public final class LifeBlockEntities {
                     case 1 -> maxProgress;
                     case 2 -> energyStored;
                     case 3 -> maxEnergy;
+                    case 4 -> LifeDeviceMechanics.encodeFault(fault, lastActive);
+                    case 5 -> deviceKindId();
+                    case 6 -> auxMetric();
                     default -> 0;
                 };
             }
@@ -163,7 +218,7 @@ public final class LifeBlockEntities {
 
             @Override
             public int getCount() {
-                return 4;
+                return LifeDeviceMechanics.DATA_COUNT;
             }
         };
 
@@ -201,6 +256,7 @@ public final class LifeBlockEntities {
         }
 
         protected void updateBlockFlags(Level level, BlockPos pos, BlockState state, boolean active, boolean hasFault) {
+            this.lastActive = active;
             if (state.hasProperty(LifeBlocks.MachineBlock.ACTIVE) && state.hasProperty(LifeBlocks.MachineBlock.FAULT)) {
                 if (state.getValue(LifeBlocks.MachineBlock.ACTIVE) != active
                         || state.getValue(LifeBlocks.MachineBlock.FAULT) != hasFault) {
@@ -309,12 +365,23 @@ public final class LifeBlockEntities {
         }
     }
 
-    /** B-009 incubator BlockEntity (4 slots: 0=dish, 1=medium, 2=sample/pure_culture, 3=output). */
+    /** 1. Incubator: 310 K isolation/subculture vs 318 K attenuated vaccine dual-temp chamber. */
     public static final class IncubatorBlockEntity extends PoweredMachineBlockEntity {
         private int temperatureK = 310;
+        private int sterileBoostTicks = 0;
 
         public IncubatorBlockEntity(BlockPos pos, BlockState state) {
             super(EarthLifeSciences.INCUBATOR_BE.get(), pos, state, 4, LifeScienceMath.INCUBATE_TICKS, 20000);
+        }
+
+        @Override
+        public int deviceKindId() {
+            return LifeDeviceMechanics.DEVICE_INCUBATOR;
+        }
+
+        @Override
+        public int auxMetric() {
+            return temperatureK;
         }
 
         public int temperatureK() {
@@ -324,9 +391,19 @@ public final class LifeBlockEntities {
         public void setTemperatureK(int tempK) {
             this.temperatureK = Math.max(293, Math.min(318, tempK));
             setChanged();
+            syncToClient();
+        }
+
+        public int toggleTemperatureMode() {
+            this.temperatureK = LifeDeviceMechanics.toggleIncubatorTempK(this.temperatureK);
+            this.sterileBoostTicks = 600;
+            setChanged();
+            syncToClient();
+            return this.temperatureK;
         }
 
         public static void serverTick(Level level, BlockPos pos, BlockState state, IncubatorBlockEntity be) {
+            if (be.sterileBoostTicks > 0) be.sterileBoostTicks--;
             ItemStack dish = be.items.get(0);
             ItemStack med = be.items.get(1);
             ItemStack in = be.items.get(2);
@@ -335,10 +412,16 @@ public final class LifeBlockEntities {
             boolean validInput = !med.isEmpty() && med.is(EarthLifeSciences.CULTURE_MEDIUM.get())
                     && (vaccineMode || (!dish.isEmpty() && dish.is(EarthLifeSciences.PETRI_DISH.get())))
                     && (in.is(EarthLifeSciences.MICROBE_SAMPLE.get()) || in.is(EarthLifeSciences.PURE_CULTURE.get()));
-            if (!validInput || !out.isEmpty()) {
+            if (!validInput) {
                 be.progress = 0;
-                be.setFaultCode(validInput ? "" : "no_input");
+                be.setFaultCode("no_input");
                 be.updateBlockFlags(level, pos, state, false, false);
+                return;
+            }
+            if (!out.isEmpty()) {
+                be.progress = 0;
+                be.setFaultCode("output_full");
+                be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
             if (!vaccineMode && Math.abs(be.temperatureK - 310) > 5) {
@@ -351,7 +434,8 @@ public final class LifeBlockEntities {
                 be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
-            be.progress++;
+            int step = LifeDeviceMechanics.computeSpeedStep(be.sterileBoostTicks, 0, 100);
+            be.progress += step;
             be.setFaultCode("");
             be.updateBlockFlags(level, pos, state, true, false);
             if (be.progress >= LifeScienceMath.INCUBATE_TICKS) {
@@ -374,7 +458,7 @@ public final class LifeBlockEntities {
                 items.set(3, LifeItems.AttenuatedVaccineItem.create(target, 4));
                 return;
             }
-            boolean dishSterile = LifeLoreIntegration.isSterile(dish);
+            boolean dishSterile = LifeLoreIntegration.isSterile(dish) || sterileBoostTicks > 0;
             if (in.is(EarthLifeSciences.PURE_CULTURE.get())) {
                 LifeScienceMath.SubcultureResult sub = LifeScienceMath.computeSubculture(strain.purity(), strain.generation(), dishSterile);
                 if (!sub.ok()) {
@@ -412,31 +496,48 @@ public final class LifeBlockEntities {
 
         @Override
         protected AbstractContainerMenu createMenu(int id, Inventory inv) {
-            return new LifeMenus(EarthLifeSciences.INCUBATOR_MENU.get(), id, inv, this, data, worldPosition, 4);
+            return new LifeMenus(EarthLifeSciences.INCUBATOR_MENU.get(), id, inv, this, data, worldPosition, 4, deviceKindId());
         }
 
         @Override
         protected void saveAdditional(ValueOutput output) {
             super.saveAdditional(output);
             output.putInt("temperature_k", temperatureK);
+            output.putInt("sterile_boost", sterileBoostTicks);
         }
 
         @Override
         protected void loadAdditional(ValueInput input) {
             super.loadAdditional(input);
             temperatureK = Math.max(293, Math.min(318, input.getIntOr("temperature_k", 310)));
+            sterileBoostTicks = Math.max(0, input.getIntOr("sterile_boost", 0));
         }
     }
 
-    /** B-011 fermenter BlockEntity (slots: 0=pure_culture, 1=substrate A, 2=substrate B/output). */
+    /** 2. Fermenter: live broth tank mB telemetry + sterile aeration boost. */
     public static final class FermenterBlockEntity extends PoweredMachineBlockEntity {
-        @Override public int outputSlotStart() { return items.size(); }
+        @Override
+        public int outputSlotStart() {
+            return items.size();
+        }
+
         private int tankMb;
         private String brothProduct = "";
         private double inoculumPurity = 0.85D;
+        private int aerationBoostTicks = 0;
 
         public FermenterBlockEntity(BlockPos pos, BlockState state) {
             super(EarthLifeSciences.FERMENTER_BE.get(), pos, state, 3, LifeScienceMath.FERMENT_BATCH_TICKS, 60000);
+        }
+
+        @Override
+        public int deviceKindId() {
+            return LifeDeviceMechanics.DEVICE_FERMENTER;
+        }
+
+        @Override
+        public int auxMetric() {
+            return tankMb;
         }
 
         public int tankMb() {
@@ -451,41 +552,39 @@ public final class LifeBlockEntities {
             return inoculumPurity;
         }
 
-        public int drainBroth(int amountMb) {
-            int drained = Math.max(0, Math.min(amountMb, tankMb));
-            tankMb -= drained;
+        public void triggerAerationBoost() {
+            this.aerationBoostTicks = 600;
+            setChanged();
+        }
+
+        public void drainBroth(int mb) {
+            tankMb = Math.max(0, tankMb - mb);
             if (tankMb == 0) {
                 brothProduct = "";
             }
             setChanged();
-            return drained;
-        }
-
-        public void addBrothForTest(String product, int mb, double purity) {
-            this.brothProduct = product;
-            this.tankMb = Math.min(LifeScienceMath.FERMENTER_TANK_MB, this.tankMb + mb);
-            this.inoculumPurity = purity;
-            setChanged();
         }
 
         public static void serverTick(Level level, BlockPos pos, BlockState state, FermenterBlockEntity be) {
+            if (be.aerationBoostTicks > 0) be.aerationBoostTicks--;
             ItemStack culture = be.items.get(0);
             ItemStack subA = be.items.get(1);
-            if (!culture.is(EarthLifeSciences.PURE_CULTURE.get())) {
+            ItemStack subB = be.items.get(2);
+            if (culture.isEmpty() || !culture.is(EarthLifeSciences.PURE_CULTURE.get()) || subA.isEmpty()) {
                 be.progress = 0;
-                be.setFaultCode("no_inoculum");
+                be.setFaultCode("no_input");
                 be.updateBlockFlags(level, pos, state, false, false);
                 return;
             }
             LifeComponents.StrainComponent strain = culture.getOrDefault(EarthLifeSciences.STRAIN.get(), LifeComponents.StrainComponent.DEFAULT);
-            String product = resolveFermentProduct(strain, subA, be.items.get(2));
+            String product = resolveFermentProduct(strain, subA, subB);
             if (product.isEmpty()) {
                 be.progress = 0;
-                be.setFaultCode("no_substrate");
-                be.updateBlockFlags(level, pos, state, false, true);
+                be.setFaultCode("no_input");
+                be.updateBlockFlags(level, pos, state, false, false);
                 return;
             }
-            if (be.tankMb + LifeScienceMath.BROTH_PER_BATCH_MB > LifeScienceMath.FERMENTER_TANK_MB
+            if (be.tankMb >= LifeScienceMath.FERMENTER_TANK_MB
                     || (!be.brothProduct.isEmpty() && !be.brothProduct.equals(product))) {
                 be.setFaultCode("tank_full");
                 be.updateBlockFlags(level, pos, state, false, true);
@@ -496,7 +595,8 @@ public final class LifeBlockEntities {
                 be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
-            be.progress++;
+            int step = LifeDeviceMechanics.computeSpeedStep(be.aerationBoostTicks, 0, 100);
+            be.progress += step;
             be.setFaultCode("");
             be.updateBlockFlags(level, pos, state, true, false);
             if (be.progress >= LifeScienceMath.FERMENT_BATCH_TICKS) {
@@ -533,7 +633,7 @@ public final class LifeBlockEntities {
 
         @Override
         protected AbstractContainerMenu createMenu(int id, Inventory inv) {
-            return new LifeMenus(EarthLifeSciences.FERMENTER_MENU.get(), id, inv, this, data, worldPosition, 3);
+            return new LifeMenus(EarthLifeSciences.FERMENTER_MENU.get(), id, inv, this, data, worldPosition, 3, deviceKindId());
         }
 
         @Override
@@ -542,6 +642,7 @@ public final class LifeBlockEntities {
             output.putInt("tank_mb", tankMb);
             output.putString("broth_product", brothProduct == null ? "" : brothProduct);
             output.putDouble("inoculum_purity", inoculumPurity);
+            output.putInt("aeration_boost", aerationBoostTicks);
         }
 
         @Override
@@ -550,34 +651,58 @@ public final class LifeBlockEntities {
             tankMb = Math.max(0, Math.min(LifeScienceMath.FERMENTER_TANK_MB, input.getIntOr("tank_mb", 0)));
             brothProduct = input.getStringOr("broth_product", "");
             inoculumPurity = Math.max(0.0D, Math.min(1.0D, input.getDoubleOr("inoculum_purity", 0.85D)));
+            aerationBoostTicks = Math.max(0, input.getIntOr("aeration_boost", 0));
         }
     }
 
-    /** B-012 centrifuge BlockEntity (slots: 0=optional activated_carbon, 1=output). */
+    /** 3. Centrifuge: high-speed rotor RPM ramp (0..15000 RPM) accelerating broth purification. */
     public static final class CentrifugeBlockEntity extends PoweredMachineBlockEntity {
+        private int rotorRpm = 0;
+
         public CentrifugeBlockEntity(BlockPos pos, BlockState state) {
             super(EarthLifeSciences.CENTRIFUGE_BE.get(), pos, state, 2, 400, 20000);
+        }
+
+        @Override
+        public int deviceKindId() {
+            return LifeDeviceMechanics.DEVICE_CENTRIFUGE;
+        }
+
+        @Override
+        public int auxMetric() {
+            return rotorRpm;
+        }
+
+        public int triggerSpinBoost() {
+            this.rotorRpm = Math.min(15000, Math.max(this.rotorRpm + 6000, 12000));
+            setChanged();
+            return this.rotorRpm;
         }
 
         public static void serverTick(Level level, BlockPos pos, BlockState state, CentrifugeBlockEntity be) {
             FermenterBlockEntity adjFermenter = findAdjacentFermenter(level, pos);
             if (adjFermenter == null || adjFermenter.tankMb() < LifeScienceMath.CENTRIFUGE_MB_PER_CYCLE) {
                 be.progress = 0;
+                be.rotorRpm = Math.max(0, be.rotorRpm - 150);
                 be.setFaultCode("no_broth");
                 be.updateBlockFlags(level, pos, state, false, false);
                 return;
             }
             if (!be.items.get(1).isEmpty() && be.items.get(1).getCount() >= be.items.get(1).getMaxStackSize() - 2) {
+                be.rotorRpm = Math.max(0, be.rotorRpm - 150);
                 be.setFaultCode("output_full");
                 be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
             if (!be.consumeEnergy(level, pos, 10)) {
+                be.rotorRpm = Math.max(0, be.rotorRpm - 200);
                 be.setFaultCode("no_power");
                 be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
-            be.progress++;
+            be.rotorRpm = Math.min(15000, be.rotorRpm + 75);
+            int step = LifeDeviceMechanics.computeSpeedStep(0, be.rotorRpm, 10000);
+            be.progress += step;
             be.setFaultCode("");
             be.updateBlockFlags(level, pos, state, true, false);
             if (be.progress >= 400) {
@@ -634,17 +759,66 @@ public final class LifeBlockEntities {
 
         @Override
         protected AbstractContainerMenu createMenu(int id, Inventory inv) {
-            return new LifeMenus(EarthLifeSciences.CENTRIFUGE_MENU.get(), id, inv, this, data, worldPosition, 2);
+            return new LifeMenus(EarthLifeSciences.CENTRIFUGE_MENU.get(), id, inv, this, data, worldPosition, 2, deviceKindId());
+        }
+
+        @Override
+        protected void saveAdditional(ValueOutput output) {
+            super.saveAdditional(output);
+            output.putInt("rotor_rpm", rotorRpm);
+        }
+
+        @Override
+        protected void loadAdditional(ValueInput input) {
+            super.loadAdditional(input);
+            rotorRpm = Math.max(0, Math.min(15000, input.getIntOr("rotor_rpm", 0)));
         }
     }
 
-    /** B-013 gene_sequencer BlockEntity (1 slot). */
+    /** 4. Gene Sequencer: live read-depth coverage (0..100x) + laser calibration + smart hopper extraction. */
     public static final class GeneSequencerBlockEntity extends PoweredMachineBlockEntity {
+        private int laserCalibTicks = 0;
+
         public GeneSequencerBlockEntity(BlockPos pos, BlockState state) {
             super(EarthLifeSciences.GENE_SEQUENCER_BE.get(), pos, state, 1, 1200, 60000);
         }
 
+        @Override
+        public int deviceKindId() {
+            return LifeDeviceMechanics.DEVICE_GENE_SEQUENCER;
+        }
+
+        @Override
+        public int auxMetric() {
+            return Math.min(100, (int) (100.0F * progress / Math.max(1, maxProgress)));
+        }
+
+        public void triggerLaserCalibration() {
+            this.laserCalibTicks = 600;
+            setChanged();
+        }
+
+        private static boolean isAlreadySequenced(ItemStack stack) {
+            if (stack.isEmpty()) return false;
+            if (stack.is(EarthLifeSciences.PURE_CULTURE.get()) || stack.is(EarthLifeSciences.MICROBE_SAMPLE.get())) {
+                LifeComponents.StrainComponent s = stack.get(EarthLifeSciences.STRAIN.get());
+                return s != null && s.identified() && (!"streptomyces".equals(s.species()) || !"none".equals(s.subtype()));
+            }
+            if (stack.is(EarthLifeSciences.TISSUE_SAMPLE.get())) {
+                LifeComponents.SpecimenData sp = stack.get(EarthLifeSciences.SPECIMEN.get());
+                return sp != null && sp.identified();
+            }
+            LifeComponents.GenotypeComponent g = stack.get(EarthLifeSciences.GENOTYPE.get());
+            return g != null && g.sequenced();
+        }
+
+        @Override
+        public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {
+            return direction == Direction.DOWN && index == 0 && isAlreadySequenced(stack);
+        }
+
         public static void serverTick(Level level, BlockPos pos, BlockState state, GeneSequencerBlockEntity be) {
+            if (be.laserCalibTicks > 0) be.laserCalibTicks--;
             ItemStack in = be.items.get(0);
             if (in.isEmpty()) {
                 be.progress = 0;
@@ -660,7 +834,8 @@ public final class LifeBlockEntities {
                 be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
-            be.progress++;
+            int step = LifeDeviceMechanics.computeSpeedStep(be.laserCalibTicks, 0, 100);
+            be.progress += step;
             be.setFaultCode("");
             be.updateBlockFlags(level, pos, state, true, false);
             if (be.progress >= 1200) {
@@ -670,7 +845,7 @@ public final class LifeBlockEntities {
                     String sub = "streptomyces".equals(s.species())
                             ? LifeScienceMath.rollStreptomycesSubtype(level.getRandom().nextDouble())
                             : s.subtype();
-                    in.set(EarthLifeSciences.STRAIN.get(), s.withSubtype(sub));
+                    in.set(EarthLifeSciences.STRAIN.get(), s.withIdentified(true).withSubtype(sub));
                 } else if (isTissue) {
                     LifeComponents.SpecimenData sp = in.getOrDefault(EarthLifeSciences.SPECIMEN.get(), LifeComponents.SpecimenData.EMPTY);
                     in.set(EarthLifeSciences.SPECIMEN.get(), new LifeComponents.SpecimenData(sp.species(), "tissue", true));
@@ -689,17 +864,44 @@ public final class LifeBlockEntities {
 
         @Override
         protected AbstractContainerMenu createMenu(int id, Inventory inv) {
-            return new LifeMenus(EarthLifeSciences.GENE_SEQUENCER_MENU.get(), id, inv, this, data, worldPosition, 1);
+            return new LifeMenus(EarthLifeSciences.GENE_SEQUENCER_MENU.get(), id, inv, this, data, worldPosition, 1, deviceKindId());
         }
     }
 
-    /** B-014 breeding_station BlockEntity (slots: 0=parent_a, 1=parent_b, 2=bone_meal, 3=output). */
+    /** 5. Breeding Station: field pollination vigor (50..100%) boosted by adjacent farmland/water. */
     public static final class BreedingStationBlockEntity extends PoweredMachineBlockEntity {
+        private int vigorPct = 60;
+
         public BreedingStationBlockEntity(BlockPos pos, BlockState state) {
             super(EarthLifeSciences.BREEDING_STATION_BE.get(), pos, state, 4, 2400, 20000);
         }
 
+        @Override
+        public int deviceKindId() {
+            return LifeDeviceMechanics.DEVICE_BREEDING_STATION;
+        }
+
+        @Override
+        public int auxMetric() {
+            return vigorPct;
+        }
+
+        private static int computeVigor(Level level, BlockPos pos) {
+            int score = 60;
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                BlockState adj = level.getBlockState(pos.relative(dir));
+                BlockState below = level.getBlockState(pos.relative(dir).below());
+                if (adj.is(Blocks.WATER) || below.is(Blocks.WATER) || adj.is(Blocks.FARMLAND) || below.is(Blocks.FARMLAND)) {
+                    score += 10;
+                }
+            }
+            return Math.min(100, score);
+        }
+
         public static void serverTick(Level level, BlockPos pos, BlockState state, BreedingStationBlockEntity be) {
+            if ((level.getGameTime() & 31L) == 0L) {
+                be.vigorPct = computeVigor(level, pos);
+            }
             GateResult gate = LoreMachines.check(be, state.getBlock());
             if (gate.locked()) {
                 be.setFaultCode("lore_locked");
@@ -730,6 +932,8 @@ public final class LifeBlockEntities {
                 return;
             }
             if (!out.isEmpty()) {
+                be.setFaultCode("output_full");
+                be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
             if (!be.consumeEnergy(level, pos, 4)) {
@@ -737,7 +941,8 @@ public final class LifeBlockEntities {
                 be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
-            be.progress++;
+            int step = LifeDeviceMechanics.computeSpeedStep(0, be.vigorPct, 80);
+            be.progress += step;
             be.setFaultCode("");
             LoreMachines.clearFault(be);
             be.updateBlockFlags(level, pos, state, true, false);
@@ -772,13 +977,17 @@ public final class LifeBlockEntities {
 
         @Override
         protected AbstractContainerMenu createMenu(int id, Inventory inv) {
-            return new LifeMenus(EarthLifeSciences.BREEDING_STATION_MENU.get(), id, inv, this, data, worldPosition, 4);
+            return new LifeMenus(EarthLifeSciences.BREEDING_STATION_MENU.get(), id, inv, this, data, worldPosition, 4, deviceKindId());
         }
     }
 
-    /** B-015 seed_bank BlockEntity (records up to 64 genotypes; never duplicates seeds). */
+    /** 6. Seed Bank: cryo germplasm archive (up to 64 genotypes, never duplicates seeds). */
     public static final class SeedBankBlockEntity extends PoweredMachineBlockEntity {
-        @Override public int outputSlotStart() { return items.size(); }
+        @Override
+        public int outputSlotStart() {
+            return items.size();
+        }
+
         public record BankEntry(String itemId, LifeComponents.GenotypeComponent genotype) {
             public static final Codec<BankEntry> CODEC = RecordCodecBuilder.create(inst -> inst.group(
                     Codec.STRING.fieldOf("item").forGetter(BankEntry::itemId),
@@ -792,11 +1001,30 @@ public final class LifeBlockEntities {
             super(EarthLifeSciences.SEED_BANK_BE.get(), pos, state, 2, 1, 1);
         }
 
+        @Override
+        public int deviceKindId() {
+            return LifeDeviceMechanics.DEVICE_SEED_BANK;
+        }
+
+        @Override
+        public int auxMetric() {
+            return entries.size();
+        }
+
+        public boolean isCryoSealed(Level level, BlockPos pos) {
+            for (Direction dir : Direction.values()) {
+                BlockState adj = level.getBlockState(pos.relative(dir));
+                if (adj.is(Blocks.ICE) || adj.is(Blocks.PACKED_ICE) || adj.is(Blocks.BLUE_ICE) || adj.is(Blocks.SNOW_BLOCK)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public List<BankEntry> entries() {
             return List.copyOf(entries);
         }
 
-        /** Insert 1 seed with genotype: consumes the seed and records the entry. */
         public String recordSeed(ItemStack seedStack) {
             if (seedStack == null || seedStack.isEmpty()) {
                 return "no_seed";
@@ -812,7 +1040,6 @@ public final class LifeBlockEntities {
             return "";
         }
 
-        /** Transcribe recorded genotype onto a provided plain seed of the same species; entry stays in bank. */
         public Optional<ItemStack> transcribeOntoSeed(int entryIndex, ItemStack plainSeed) {
             if (plainSeed == null || plainSeed.isEmpty() || entryIndex < 0 || entryIndex >= entries.size()) {
                 return Optional.empty();
@@ -835,7 +1062,7 @@ public final class LifeBlockEntities {
 
         @Override
         protected AbstractContainerMenu createMenu(int id, Inventory inv) {
-            return new LifeMenus(EarthLifeSciences.SEED_BANK_MENU.get(), id, inv, this, data, worldPosition, 2);
+            return new LifeMenus(EarthLifeSciences.SEED_BANK_MENU.get(), id, inv, this, data, worldPosition, 2, deviceKindId());
         }
 
         @Override
@@ -852,12 +1079,27 @@ public final class LifeBlockEntities {
         }
     }
 
-    /** B-023 pcr_cycler BlockEntity (slots: 0=sequenced source, 1=glucose, 2=dna_template output). */
+    /** 7. PCR Cycler: selectable target trait cycling (yield/tolerance/potency/growth/hardiness) + rapid cycle. */
     public static final class PcrCyclerBlockEntity extends PoweredMachineBlockEntity {
         private String selectedTrait = "yield";
+        private int rapidCycleTicks = 0;
 
         public PcrCyclerBlockEntity(BlockPos pos, BlockState state) {
             super(EarthLifeSciences.PCR_CYCLER_BE.get(), pos, state, 3, 600, 20000);
+        }
+
+        @Override
+        public int deviceKindId() {
+            return LifeDeviceMechanics.DEVICE_PCR_CYCLER;
+        }
+
+        @Override
+        public int auxMetric() {
+            return LifeDeviceMechanics.pcrTraitIndex(selectedTrait);
+        }
+
+        public String selectedTrait() {
+            return selectedTrait;
         }
 
         public void setSelectedTrait(String trait) {
@@ -865,13 +1107,29 @@ public final class LifeBlockEntities {
             setChanged();
         }
 
+        public String cycleSelectedTrait() {
+            this.selectedTrait = LifeDeviceMechanics.nextPcrTrait(this.selectedTrait);
+            this.rapidCycleTicks = 400;
+            setChanged();
+            syncToClient();
+            return this.selectedTrait;
+        }
+
         public static void serverTick(Level level, BlockPos pos, BlockState state, PcrCyclerBlockEntity be) {
+            if (be.rapidCycleTicks > 0) be.rapidCycleTicks--;
             ItemStack src = be.items.get(0);
             ItemStack glu = be.items.get(1);
             ItemStack out = be.items.get(2);
-            if (src.isEmpty() || glu.isEmpty() || !out.isEmpty()) {
+            if (src.isEmpty() || glu.isEmpty()) {
                 be.progress = 0;
+                be.setFaultCode("no_input");
                 be.updateBlockFlags(level, pos, state, false, false);
+                return;
+            }
+            if (!out.isEmpty()) {
+                be.progress = 0;
+                be.setFaultCode("output_full");
+                be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
             LifeComponents.GenotypeComponent geno = src.get(EarthLifeSciences.GENOTYPE.get());
@@ -886,7 +1144,8 @@ public final class LifeBlockEntities {
                 be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
-            be.progress++;
+            int step = LifeDeviceMechanics.computeSpeedStep(be.rapidCycleTicks, 0, 100);
+            be.progress += step;
             be.setFaultCode("");
             be.updateBlockFlags(level, pos, state, true, false);
             if (be.progress >= 600) {
@@ -908,15 +1167,55 @@ public final class LifeBlockEntities {
 
         @Override
         protected AbstractContainerMenu createMenu(int id, Inventory inv) {
-            return new LifeMenus(EarthLifeSciences.PCR_CYCLER_MENU.get(), id, inv, this, data, worldPosition, 3);
+            return new LifeMenus(EarthLifeSciences.PCR_CYCLER_MENU.get(), id, inv, this, data, worldPosition, 3, deviceKindId());
+        }
+
+        @Override
+        protected void saveAdditional(ValueOutput output) {
+            super.saveAdditional(output);
+            output.putString("selected_trait", selectedTrait);
+        }
+
+        @Override
+        protected void loadAdditional(ValueInput input) {
+            super.loadAdditional(input);
+            selectedTrait = input.getStringOr("selected_trait", "yield");
         }
     }
 
-    /** B-024 gene_editor BlockEntity (hard gate K-BIO-15 via LoreMachines; slots: 0=target, 1=dna_template). */
+    /** 8. Gene Editor: CRISPR beam precision alignment (60..100%) reducing off-target chance & speeding edits. */
     public static final class GeneEditorBlockEntity extends PoweredMachineBlockEntity {
-        @Override public int outputSlotStart() { return items.size(); }
+        private int alignmentPct = 65;
+
+        @Override
+        public int outputSlotStart() {
+            return items.size();
+        }
+
         public GeneEditorBlockEntity(BlockPos pos, BlockState state) {
             super(EarthLifeSciences.GENE_EDITOR_BE.get(), pos, state, 2, 2400, 200000);
+        }
+
+        @Override
+        public int deviceKindId() {
+            return LifeDeviceMechanics.DEVICE_GENE_EDITOR;
+        }
+
+        @Override
+        public int auxMetric() {
+            return alignmentPct;
+        }
+
+        public int calibrateBeam() {
+            this.alignmentPct = 100;
+            setChanged();
+            syncToClient();
+            return this.alignmentPct;
+        }
+
+        @Override
+        public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {
+            return direction == Direction.DOWN && index == 0 && items.get(1).isEmpty();
         }
 
         public static boolean checkOwnerGate(GeneEditorBlockEntity be) {
@@ -957,19 +1256,24 @@ public final class LifeBlockEntities {
                 be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
-            be.progress++;
+            int step = LifeDeviceMechanics.computeSpeedStep(0, be.alignmentPct, 85);
+            be.progress += step;
             be.setFaultCode("");
             be.updateBlockFlags(level, pos, state, true, false);
             if (be.progress >= 2400) {
                 be.progress = 0;
                 LifeComponents.GenotypeComponent base = target.getOrDefault(EarthLifeSciences.GENOTYPE.get(), LifeComponents.GenotypeComponent.DEFAULT);
+                double roll = level.getRandom().nextDouble();
+                double threshold = LifeDeviceMechanics.computeGeneEditOffTargetChance(be.alignmentPct);
+                double scaledRoll = roll * (0.05D / Math.max(0.01D, threshold));
                 LifeScienceMath.GeneEditResult edited = LifeScienceMath.applyGeneEdit(
                         base, tmplData.trait(), tmplData.value(),
-                        level.getRandom().nextDouble(),
+                        scaledRoll,
                         level.getRandom().nextInt(LifeScienceMath.GENOTYPE_TRAITS)
                 );
                 target.set(EarthLifeSciences.GENOTYPE.get(), edited.genotype());
                 tmpl.shrink(1);
+                be.alignmentPct = Math.max(60, be.alignmentPct - 15);
                 be.setFaultCode(edited.fault());
             }
             be.setChanged();
@@ -982,40 +1286,89 @@ public final class LifeBlockEntities {
 
         @Override
         protected AbstractContainerMenu createMenu(int id, Inventory inv) {
-            return new LifeMenus(EarthLifeSciences.GENE_EDITOR_MENU.get(), id, inv, this, data, worldPosition, 2);
+            return new LifeMenus(EarthLifeSciences.GENE_EDITOR_MENU.get(), id, inv, this, data, worldPosition, 2, deviceKindId());
+        }
+
+        @Override
+        protected void saveAdditional(ValueOutput output) {
+            super.saveAdditional(output);
+            output.putInt("alignment_pct", alignmentPct);
+        }
+
+        @Override
+        protected void loadAdditional(ValueInput input) {
+            super.loadAdditional(input);
+            alignmentPct = Math.max(60, Math.min(100, input.getIntOr("alignment_pct", 65)));
         }
     }
 
-    /** B-044 xray_machine BlockEntity (30 EOU/tick, 100 ticks). */
+    /** 9. X-Ray Machine: 120 kV skeletal diagnostic imaging with 100% localized readout & beam particles. */
     public static final class XrayMachineBlockEntity extends PoweredMachineBlockEntity {
+        private int tubeKv = 80;
+
         public XrayMachineBlockEntity(BlockPos pos, BlockState state) {
             super(EarthLifeSciences.XRAY_MACHINE_BE.get(), pos, state, 1, 100, 10000);
         }
 
+        @Override
+        public int deviceKindId() {
+            return LifeDeviceMechanics.DEVICE_XRAY_MACHINE;
+        }
+
+        @Override
+        public int auxMetric() {
+            return tubeKv;
+        }
+
+        public int cycleTubeKv() {
+            this.tubeKv = this.tubeKv >= 120 ? 60 : this.tubeKv + 20;
+            setChanged();
+            return this.tubeKv;
+        }
+
         public InteractionResult scanPatient(ServerLevel level, BlockPos pos, ServerPlayer operator) {
-            AABB frontBox = new AABB(pos).inflate(2.0D);
-            List<Player> patients = level.getEntitiesOfClass(Player.class, frontBox);
+            AABB frontBox = new AABB(pos).inflate(3.0D);
+            List<LivingEntity> patients = level.getEntitiesOfClass(LivingEntity.class, frontBox,
+                    e -> e instanceof Player || e instanceof Villager);
             if (patients.isEmpty()) {
-                operator.sendOverlayMessage(LifeItems.failMsg("no_patient"));
+                level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4F, 0.75F);
                 return InteractionResult.FAIL;
             }
             if (!consumeEnergy(level, pos, 3000)) {
-                operator.sendOverlayMessage(LifeItems.failMsg("no_power"));
+                setFaultCode("no_power");
+                updateBlockFlags(level, pos, getBlockState(), false, true);
+                level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.45F, 0.65F);
                 return InteractionResult.FAIL;
             }
-            Player patient = patients.get(0);
+            setFaultCode("");
+            updateBlockFlags(level, pos, getBlockState(), true, false);
+            LivingEntity patient = patients.get(0);
+            level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.7F, 1.1F);
+            level.sendParticles(ParticleTypes.END_ROD, patient.getX(), patient.getY() + 1.1D, patient.getZ(), 10, 0.25D, 0.45D, 0.25D, 0.01D);
+
             boolean knowsRad = LifeLoreIntegration.knows(operator, LifeLoreIntegration.NODE_RADIOLOGY);
+            Component readout;
             if (patient instanceof ServerPlayer sp && EarthHumanCompat.isLoaded()) {
                 List<EarthHumanCompat.PartIntegrity> parts = EarthHumanCompat.detailedParts(sp);
+                long injuredCount = parts.stream().filter(p -> p.integrity() < 0.60D).count();
                 if (!knowsRad) {
-                    boolean frac = parts.stream().anyMatch(p -> p.integrity() < 0.60D);
-                    operator.sendOverlayMessage(LifeItems.infoMsg("xray_coarse", frac ? "fracture_detected" : "no_fracture"));
+                    readout = Component.translatable(
+                            injuredCount > 0 ? "message.earth_life_sciences.xray_fracture_yes" : "message.earth_life_sciences.xray_fracture_no",
+                            tubeKv).withStyle(injuredCount > 0 ? ChatFormatting.GOLD : ChatFormatting.AQUA);
                 } else {
-                    operator.sendOverlayMessage(LifeItems.infoMsg("xray_detailed", parts.toString()));
+                    int minPct = (int) Math.round(parts.stream().mapToDouble(EarthHumanCompat.PartIntegrity::integrity).min().orElse(1.0D) * 100.0D);
+                    readout = Component.translatable(
+                            "message.earth_life_sciences.xray_detailed", tubeKv, injuredCount, minPct).withStyle(ChatFormatting.AQUA);
                 }
             } else {
-                operator.sendOverlayMessage(LifeItems.infoMsg("xray_fallback", "MaxHP=" + patient.getMaxHealth() + " Armor=" + patient.getArmorValue()));
+                readout = Component.translatable(
+                        "message.earth_life_sciences.xray_vitals",
+                        tubeKv,
+                        String.format("%.1f", patient.getHealth()),
+                        String.format("%.1f", patient.getMaxHealth()),
+                        patient.getArmorValue()).withStyle(ChatFormatting.AQUA);
             }
+            operator.sendOverlayMessage(readout);
             return InteractionResult.SUCCESS;
         }
 
@@ -1030,8 +1383,9 @@ public final class LifeBlockEntities {
         }
     }
 
-    /** B-046 iv_stand BlockEntity (1 slot for iv_bag; infuses 50 mL every 100 ticks to patient on adjacent sickbed). */
-    public static final class IvStandBlockEntity extends BlockEntity {
+    /** 10. IV Stand: bedside WorldlyContainer (strictly iv_bag) with live drip particles & clinical infusion. */
+    public static final class IvStandBlockEntity extends BlockEntity implements WorldlyContainer {
+        private static final int[] SLOTS = new int[]{0};
         private ItemStack bag = ItemStack.EMPTY;
         private int infusionTicks;
 
@@ -1050,22 +1404,22 @@ public final class LifeBlockEntities {
             return ClientboundBlockEntityDataPacket.create(this);
         }
 
-        @Override
-        public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-            if (level != null && !level.isClientSide() && !bag.isEmpty()) {
-                Containers.dropItemStack(level, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, bag.copy());
-                bag = ItemStack.EMPTY;
-            }
-            super.preRemoveSideEffects(pos, state);
-        }
-
         public ItemStack bag() {
             return bag;
         }
 
+        public int bagVolumeMl() {
+            if (bag.isEmpty()) return 0;
+            return bag.getOrDefault(EarthLifeSciences.IV_BAG_DATA.get(), LifeComponents.IvBagData.EMPTY).volumeMl();
+        }
+
+        public String bagContent() {
+            if (bag.isEmpty()) return "empty";
+            return bag.getOrDefault(EarthLifeSciences.IV_BAG_DATA.get(), LifeComponents.IvBagData.EMPTY).content();
+        }
+
         public void setBag(ItemStack stack) {
             this.bag = stack == null ? ItemStack.EMPTY : stack;
-            this.infusionTicks = 0;
             setChanged();
             if (level instanceof ServerLevel serverLevel) {
                 BlockState st = getBlockState();
@@ -1073,7 +1427,79 @@ public final class LifeBlockEntities {
                 if (st.hasProperty(LifeBlocks.IvStandBlock.HAS_BAG) && st.getValue(LifeBlocks.IvStandBlock.HAS_BAG) != has) {
                     serverLevel.setBlock(worldPosition, st.setValue(LifeBlocks.IvStandBlock.HAS_BAG, has), Block.UPDATE_ALL);
                 }
+                serverLevel.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+                serverLevel.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
             }
+        }
+
+        @Override
+        public int[] getSlotsForFace(Direction side) {
+            return SLOTS;
+        }
+
+        @Override
+        public boolean canPlaceItem(int index, ItemStack stack) {
+            if (index != 0 || stack == null || stack.isEmpty()) return false;
+            String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            return LifeDeviceMechanics.isValidInputForDevice(LifeDeviceMechanics.DEVICE_IV_STAND, 0, itemId);
+        }
+
+        @Override
+        public boolean canPlaceItemThroughFace(int index, ItemStack stack, @Nullable Direction direction) {
+            return direction != Direction.DOWN && bag.isEmpty() && canPlaceItem(index, stack);
+        }
+
+        @Override
+        public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {
+            return direction == Direction.DOWN && index == 0 && bagVolumeMl() <= 0;
+        }
+
+        @Override
+        public int getContainerSize() {
+            return 1;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return bag.isEmpty();
+        }
+
+        @Override
+        public ItemStack getItem(int slot) {
+            return slot == 0 ? bag : ItemStack.EMPTY;
+        }
+
+        @Override
+        public ItemStack removeItem(int slot, int amount) {
+            if (slot != 0 || bag.isEmpty() || amount <= 0) return ItemStack.EMPTY;
+            ItemStack split = bag.split(amount);
+            setBag(bag);
+            return split;
+        }
+
+        @Override
+        public ItemStack removeItemNoUpdate(int slot) {
+            if (slot != 0) return ItemStack.EMPTY;
+            ItemStack old = bag;
+            bag = ItemStack.EMPTY;
+            return old;
+        }
+
+        @Override
+        public void setItem(int slot, ItemStack stack) {
+            if (slot == 0) {
+                setBag(stack);
+            }
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return true;
+        }
+
+        @Override
+        public void clearContent() {
+            setBag(ItemStack.EMPTY);
         }
 
         public static void serverTick(Level level, BlockPos pos, BlockState state, IvStandBlockEntity be) {
@@ -1103,6 +1529,7 @@ public final class LifeBlockEntities {
             int nextVol = Math.max(0, bagData.volumeMl() - 50);
             bag.set(EarthLifeSciences.IV_BAG_DATA.get(), new LifeComponents.IvBagData(bagData.content(), bagData.drug(), nextVol));
             level.playSound(null, pos, EarthLifeSciences.SOUND_IV_DRIP.get(), SoundSource.BLOCKS, 0.5F, 1.0F);
+            level.sendParticles(ParticleTypes.FALLING_WATER, pos.getX() + 0.5D, pos.getY() + 1.1D, pos.getZ() + 0.5D, 4, 0.1D, 0.1D, 0.1D, 0.01D);
             switch (bagData.content()) {
                 case "saline" -> {
                     if (patient instanceof ServerPlayer sp && EarthHumanCompat.isLoaded()) {
@@ -1158,7 +1585,7 @@ public final class LifeBlockEntities {
         }
     }
 
-    /** B-049 anesthesia_machine BlockEntity (hard gate K-MED-24; 4 EOU/tick). */
+    /** 11. Anesthesia Machine: surgical vaporizer with direct & hopper agent feed and live remaining seconds. */
     public static final class AnesthesiaMachineBlockEntity extends PoweredMachineBlockEntity {
         private String agent = "none";
         private int agentTicks;
@@ -1167,14 +1594,29 @@ public final class LifeBlockEntities {
             super(EarthLifeSciences.ANESTHESIA_MACHINE_BE.get(), pos, state, 1, 2400, 20000);
         }
 
+        @Override
+        public int deviceKindId() {
+            return LifeDeviceMechanics.DEVICE_ANESTHESIA_MACHINE;
+        }
+
+        @Override
+        public int auxMetric() {
+            return agentTicks / 20;
+        }
+
         public boolean isRunning() {
             return agentTicks > 0 && !"none".equals(agent);
+        }
+
+        public int remainingSeconds() {
+            return agentTicks / 20;
         }
 
         public void loadAgent(String agentName, int ticks) {
             this.agent = agentName;
             this.agentTicks = Math.max(0, Math.min(2400, ticks));
             setChanged();
+            syncToClient();
         }
 
         public static void serverTick(Level level, BlockPos pos, BlockState state, AnesthesiaMachineBlockEntity be) {
@@ -1209,6 +1651,9 @@ public final class LifeBlockEntities {
             be.agentTicks--;
             be.setFaultCode("");
             be.updateBlockFlags(level, pos, state, true, false);
+            if (level instanceof ServerLevel sl && (be.agentTicks % 40) == 0) {
+                sl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5D, pos.getY() + 0.95D, pos.getZ() + 0.5D, 2, 0.12D, 0.08D, 0.12D, 0.01D);
+            }
             be.setChanged();
         }
 
@@ -1237,15 +1682,29 @@ public final class LifeBlockEntities {
         }
     }
 
-    /** B-052 clinic_desk BlockEntity (6 patient_chart slots; job site for physician). */
+    /** 12. Clinic Desk: 6-slot patient_chart workstation + live chart count telemetry + physician job site. */
     public static final class ClinicDeskBlockEntity extends PoweredMachineBlockEntity {
+        @Override
+        public int outputSlotStart() {
+            return items.size();
+        }
+
         public ClinicDeskBlockEntity(BlockPos pos, BlockState state) {
             super(EarthLifeSciences.CLINIC_DESK_BE.get(), pos, state, 6, 1, 1);
         }
 
         @Override
-        public boolean canPlaceItem(int index, ItemStack stack) {
-            return stack.is(EarthLifeSciences.PATIENT_CHART.get());
+        public int deviceKindId() {
+            return LifeDeviceMechanics.DEVICE_CLINIC_DESK;
+        }
+
+        @Override
+        public int auxMetric() {
+            int count = 0;
+            for (ItemStack s : items) {
+                if (!s.isEmpty()) count++;
+            }
+            return count;
         }
 
         @Override
@@ -1255,7 +1714,7 @@ public final class LifeBlockEntities {
 
         @Override
         protected AbstractContainerMenu createMenu(int id, Inventory inv) {
-            return new LifeMenus(EarthLifeSciences.CLINIC_DESK_MENU.get(), id, inv, this, data, worldPosition, 6);
+            return new LifeMenus(EarthLifeSciences.CLINIC_DESK_MENU.get(), id, inv, this, data, worldPosition, 6, deviceKindId());
         }
     }
 }
