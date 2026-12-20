@@ -133,7 +133,7 @@ class LifeV095PlayabilityTest {
     void existingEarthLoreGatedRecipesAndRequiredDependencyIntact() throws IOException {
         String toml = Files.readString(Path.of("src/main/resources/META-INF/neoforge.mods.toml"), StandardCharsets.UTF_8);
         assertTrue(toml.contains("modId=\"earth_lore\""), "earth_lore dependency must remain declared");
-        assertTrue(toml.contains("type=\"required\""), "earth_lore required dependency must stay unchanged");
+        assertTrue(toml.contains("modId=\"earth_lore\"\ntype=\"optional\""), "earth_lore must be declared optional (Plan A)");
 
         int total = 0;
         int gated = 0;
@@ -151,7 +151,7 @@ class LifeV095PlayabilityTest {
                 }
             }
         }
-        assertEquals(28, total, "All 28 crafting recipes must remain intact");
+        assertEquals(38, total, "All 28 base + 10 standalone fallback crafting recipes must remain intact");
         assertEquals(10, gated, "All 10 earth_lore:gated recipes must remain loadable and intact");
     }
 

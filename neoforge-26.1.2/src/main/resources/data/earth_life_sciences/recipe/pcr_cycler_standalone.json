@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "earth_lore"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SCS",
+    "RHR",
+    "SSS"
+  ],
+  "key": {
+    "S": "minecraft:iron_ingot",
+    "C": "minecraft:lightning_rod",
+    "R": "minecraft:copper_ingot",
+    "H": "minecraft:heavy_weighted_pressure_plate"
+  },
+  "result": {
+    "id": "earth_life_sciences:pcr_cycler",
+    "count": 1
+  }
+}

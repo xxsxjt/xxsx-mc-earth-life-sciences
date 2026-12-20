@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "earth_lore"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SIS",
+    "ICI",
+    "SIS"
+  ],
+  "key": {
+    "S": "minecraft:iron_ingot",
+    "I": "minecraft:ice",
+    "C": "minecraft:chest"
+  },
+  "result": {
+    "id": "earth_life_sciences:seed_bank",
+    "count": 1
+  }
+}

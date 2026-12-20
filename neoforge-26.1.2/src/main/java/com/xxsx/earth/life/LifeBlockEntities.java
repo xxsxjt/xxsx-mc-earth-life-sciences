@@ -8,9 +8,6 @@ import com.xxsx.earth.core.api.v1.EarthCoreApi;
 import com.xxsx.earth.core.energy.EnergyRegistry;
 import com.xxsx.earth.core.energy.EnergyStorage;
 import com.xxsx.earth.core.energy.EnergyTransferResult;
-import com.xxsx.earth.lore.api.GateResult;
-import com.xxsx.earth.lore.api.LoreApi;
-import com.xxsx.earth.lore.api.LoreMachines;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -476,7 +473,7 @@ public final class LifeBlockEntities {
                 return;
             }
             MaterialBatch batch = med.get(EarthCoreComponents.MATERIAL_BATCH.get());
-            com.xxsx.earth.lore.api.Grade medGrade = batch != null ? LifeLoreIntegration.toLoreGrade(batch.grade()) : com.xxsx.earth.lore.api.Grade.COMMON;
+            LifeGrade medGrade = batch != null ? LifeLoreIntegration.toLifeGrade(batch.grade()) : LifeGrade.COMMON;
             double purity = LifeScienceMath.computeCulturePurity(dishSterile, medGrade, level.getRandom().nextDouble() * 0.10D);
             boolean pure = LifeScienceMath.isCulturePure(purity);
             dish.shrink(1);
@@ -732,13 +729,12 @@ public final class LifeBlockEntities {
                 return new ItemStack(EarthLifeSciences.ENZYME_EXTRACT.get(), 4);
             }
             double purity = LifeScienceMath.computeCentrifugeDrugPurity(inocPurity, hasCarbon);
-            Optional<UUID> owner = LoreMachines.owner(this);
             Identifier gateNode = "penicillin".equals(product)
                     ? LifeLoreIntegration.NODE_ANTIBIOTICS
                     : LifeLoreIntegration.NODE_BROAD_SPECTRUM;
-            boolean knowsNode = owner.isPresent() && LoreApi.knows(owner.get(), gateNode);
-            boolean knowsMastery = owner.isPresent() && LoreApi.knows(owner.get(), LifeLoreIntegration.NODE_MED_MASTERY);
-            com.xxsx.earth.lore.api.Grade grade = LifeScienceMath.resolveCentrifugeDrugGrade(purity, knowsNode, knowsMastery);
+            boolean knowsNode = LifeLoreIntegration.ownerKnows(this, gateNode);
+            boolean knowsMastery = LifeLoreIntegration.ownerKnows(this, LifeLoreIntegration.NODE_MED_MASTERY);
+            LifeGrade grade = LifeScienceMath.resolveCentrifugeDrugGrade(purity, knowsNode, knowsMastery);
             Item drugItem = EarthLifeSciences.drugBySlug(product);
             return LifeLoreIntegration.stampPharmaceutical(drugItem, 2, product, grade, purity, 250, PharmaceuticalComponent.Form.TABLET);
         }
@@ -902,10 +898,9 @@ public final class LifeBlockEntities {
             if ((level.getGameTime() & 31L) == 0L) {
                 be.vigorPct = computeVigor(level, pos);
             }
-            GateResult gate = LoreMachines.check(be, state.getBlock());
-            if (gate.locked()) {
+            if (LifeLoreIntegration.isMachineLocked(be, state.getBlock())) {
                 be.setFaultCode("lore_locked");
-                LoreMachines.setFault(be, "lore_locked", List.of(LifeLoreIntegration.NODE_PLANT_BREEDING));
+                LifeLoreIntegration.setMachineFault(be, "lore_locked", List.of(LifeLoreIntegration.NODE_PLANT_BREEDING));
                 be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
@@ -944,7 +939,7 @@ public final class LifeBlockEntities {
             int step = LifeDeviceMechanics.computeSpeedStep(0, be.vigorPct, 80);
             be.progress += step;
             be.setFaultCode("");
-            LoreMachines.clearFault(be);
+            LifeLoreIntegration.clearMachineFault(be);
             be.updateBlockFlags(level, pos, state, true, false);
             if (be.progress >= 2400) {
                 be.progress = 0;
@@ -1219,13 +1214,12 @@ public final class LifeBlockEntities {
         }
 
         public static boolean checkOwnerGate(GeneEditorBlockEntity be) {
-            Optional<UUID> owner = LoreMachines.owner(be);
-            if (owner.isEmpty() || !LoreApi.knows(owner.get(), LifeLoreIntegration.NODE_GENETIC_ENGINEERING)) {
+            if (!LifeLoreIntegration.ownerKnows(be, LifeLoreIntegration.NODE_GENETIC_ENGINEERING)) {
                 be.setFaultCode("lore_locked");
-                LoreMachines.setFault(be, "lore_locked", List.of(LifeLoreIntegration.NODE_GENETIC_ENGINEERING));
+                LifeLoreIntegration.setMachineFault(be, "lore_locked", List.of(LifeLoreIntegration.NODE_GENETIC_ENGINEERING));
                 return false;
             }
-            LoreMachines.clearFault(be);
+            LifeLoreIntegration.clearMachineFault(be);
             return true;
         }
 
@@ -1620,14 +1614,13 @@ public final class LifeBlockEntities {
         }
 
         public static void serverTick(Level level, BlockPos pos, BlockState state, AnesthesiaMachineBlockEntity be) {
-            Optional<UUID> owner = LoreMachines.owner(be);
-            if (owner.isEmpty() || !LoreApi.knows(owner.get(), LifeLoreIntegration.NODE_ANESTHESIOLOGY)) {
+            if (!LifeLoreIntegration.ownerKnows(be, LifeLoreIntegration.NODE_ANESTHESIOLOGY)) {
                 be.setFaultCode("lore_locked");
-                LoreMachines.setFault(be, "lore_locked", List.of(LifeLoreIntegration.NODE_ANESTHESIOLOGY));
+                LifeLoreIntegration.setMachineFault(be, "lore_locked", List.of(LifeLoreIntegration.NODE_ANESTHESIOLOGY));
                 be.updateBlockFlags(level, pos, state, false, true);
                 return;
             }
-            LoreMachines.clearFault(be);
+            LifeLoreIntegration.clearMachineFault(be);
             if (be.agentTicks <= 0) {
                 ItemStack in = be.items.get(0);
                 String inId = BuiltInRegistries.ITEM.getKey(in.getItem()).toString();

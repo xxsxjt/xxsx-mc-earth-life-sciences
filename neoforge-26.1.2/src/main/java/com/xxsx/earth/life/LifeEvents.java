@@ -93,7 +93,7 @@ public final class LifeEvents {
             case 5 -> {
                 ItemStack pen = LifeLoreIntegration.stampPharmaceutical(
                         EarthLifeSciences.PENICILLIN.get(), 2, "penicillin",
-                        com.xxsx.earth.lore.api.Grade.COMMON, 0.85D, 250, PharmaceuticalComponent.Form.TABLET);
+                        LifeGrade.COMMON, 0.85D, 250, PharmaceuticalComponent.Form.TABLET);
                 offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 12), pen, 8, 30, 0.05F));
             }
         }

@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.xxsx.earth.lore.api.Grade;
 import com.xxsx.earth.lore.core.Gate;
 import com.xxsx.earth.lore.core.GraphValidator;
 import com.xxsx.earth.lore.core.NodeDef;
@@ -69,12 +68,12 @@ class LifeSciencesLoreIntegrationTest {
         assertEquals("penicillium:0.85", LifeScienceMath.formatMicroscopeReadout("penicillium", 0.85D, true));
 
         // earth_life_culture_pure: sterile dish (+0.10) + fine medium (+0.10) + 0.05 = 0.80 >= 0.80
-        double pureVal = LifeScienceMath.computeCulturePurity(true, Grade.FINE, 0.05D);
+        double pureVal = LifeScienceMath.computeCulturePurity(true, LifeGrade.FINE, 0.05D);
         assertTrue(pureVal >= 0.80D);
         assertTrue(LifeScienceMath.isCulturePure(pureVal));
 
         // earth_life_culture_contaminated: unsterile dish + crude medium + 0.02 = 0.57 < 0.80
-        double contamVal = LifeScienceMath.computeCulturePurity(false, Grade.CRUDE, 0.02D);
+        double contamVal = LifeScienceMath.computeCulturePurity(false, LifeGrade.CRUDE, 0.02D);
         assertFalse(LifeScienceMath.isCulturePure(contamVal));
 
         // Subculture exhaustion at generation 32
@@ -90,8 +89,8 @@ class LifeSciencesLoreIntegrationTest {
 
         double drugPurity = LifeScienceMath.computeCentrifugeDrugPurity(0.90D, true);
         assertTrue(drugPurity >= 0.83D);
-        assertEquals(Grade.COMMON, LifeScienceMath.resolveCentrifugeDrugGrade(0.90D, false, false));
-        assertEquals(Grade.FINE, LifeScienceMath.resolveCentrifugeDrugGrade(0.90D, true, false));
+        assertEquals(LifeGrade.COMMON, LifeScienceMath.resolveCentrifugeDrugGrade(0.90D, false, false));
+        assertEquals(LifeGrade.FINE, LifeScienceMath.resolveCentrifugeDrugGrade(0.90D, true, false));
 
         // earth_life_breeding_cross
         LifeComponents.GenotypeComponent parentA = new LifeComponents.GenotypeComponent(true, 4, 6, 8, 2, 10, 1);

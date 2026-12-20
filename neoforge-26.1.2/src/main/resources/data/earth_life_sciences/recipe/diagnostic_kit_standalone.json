@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "earth_lore"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "earth_life_sciences:stethoscope",
+    "earth_life_sciences:clinical_thermometer",
+    "minecraft:golden_apple"
+  ],
+  "result": {
+    "id": "earth_life_sciences:diagnostic_kit",
+    "count": 1
+  }
+}

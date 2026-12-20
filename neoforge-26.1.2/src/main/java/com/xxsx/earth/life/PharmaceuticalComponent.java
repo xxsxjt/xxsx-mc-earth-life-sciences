@@ -2,7 +2,6 @@ package com.xxsx.earth.life;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.xxsx.earth.lore.api.Grade;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -13,7 +12,7 @@ import net.minecraft.network.codec.StreamCodec;
 public record PharmaceuticalComponent(
         int schemaVersion,
         String drugSlug,
-        Grade grade,
+        LifeGrade grade,
         double purity,
         int doseMg,
         Form form,
@@ -50,20 +49,20 @@ public record PharmaceuticalComponent(
         }
     }
 
-    private static final Codec<Grade> LORE_GRADE_CODEC = Codec.STRING.xmap(PharmaceuticalComponent::parseGrade, Grade::name);
+    private static final Codec<LifeGrade> LORE_GRADE_CODEC = Codec.STRING.xmap(PharmaceuticalComponent::parseGrade, LifeGrade::name);
 
-    private static Grade parseGrade(String raw) {
-        if (raw == null) return Grade.COMMON;
-        for (Grade g : Grade.values()) {
+    private static LifeGrade parseGrade(String raw) {
+        if (raw == null) return LifeGrade.COMMON;
+        for (LifeGrade g : LifeGrade.values()) {
             if (g.name().equalsIgnoreCase(raw)) return g;
         }
-        return Grade.COMMON;
+        return LifeGrade.COMMON;
     }
 
     public static final Codec<PharmaceuticalComponent> CODEC = RecordCodecBuilder.create(inst -> inst.group(
             Codec.INT.optionalFieldOf("schema_version", 1).forGetter(PharmaceuticalComponent::schemaVersion),
             Codec.STRING.fieldOf("drug_slug").forGetter(PharmaceuticalComponent::drugSlug),
-            LORE_GRADE_CODEC.optionalFieldOf("grade", Grade.COMMON).forGetter(PharmaceuticalComponent::grade),
+            LORE_GRADE_CODEC.optionalFieldOf("grade", LifeGrade.COMMON).forGetter(PharmaceuticalComponent::grade),
             Codec.DOUBLE.optionalFieldOf("purity", 0.90D).forGetter(PharmaceuticalComponent::purity),
             Codec.INT.optionalFieldOf("dose_mg", 100).forGetter(PharmaceuticalComponent::doseMg),
             Form.CODEC.optionalFieldOf("form", Form.TABLET).forGetter(PharmaceuticalComponent::form),
@@ -75,7 +74,7 @@ public record PharmaceuticalComponent(
             (buf, val) -> {
                 ByteBufCodecs.VAR_INT.encode(buf, val.schemaVersion());
                 ByteBufCodecs.STRING_UTF8.encode(buf, val.drugSlug() == null ? "" : val.drugSlug());
-                ByteBufCodecs.STRING_UTF8.encode(buf, (val.grade() == null ? Grade.COMMON : val.grade()).name());
+                ByteBufCodecs.STRING_UTF8.encode(buf, (val.grade() == null ? LifeGrade.COMMON : val.grade()).name());
                 ByteBufCodecs.DOUBLE.encode(buf, val.purity());
                 ByteBufCodecs.VAR_INT.encode(buf, val.doseMg());
                 Form.STREAM_CODEC.encode(buf, val.form() == null ? Form.TABLET : val.form());

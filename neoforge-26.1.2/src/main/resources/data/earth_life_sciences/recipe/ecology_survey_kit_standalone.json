@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "earth_lore"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "earth_life_sciences:field_guide",
+    "minecraft:stick",
+    "minecraft:stick",
+    "minecraft:spyglass"
+  ],
+  "result": {
+    "id": "earth_life_sciences:ecology_survey_kit",
+    "count": 1
+  }
+}

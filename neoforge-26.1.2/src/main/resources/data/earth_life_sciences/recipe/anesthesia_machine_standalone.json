@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "earth_lore"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GCG",
+    "SBS",
+    "SSS"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "C": "minecraft:lightning_rod",
+    "B": "minecraft:bucket",
+    "S": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "earth_life_sciences:anesthesia_machine",
+    "count": 1
+  }
+}

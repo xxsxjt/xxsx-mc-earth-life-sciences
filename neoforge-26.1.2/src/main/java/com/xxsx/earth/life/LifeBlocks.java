@@ -1,6 +1,5 @@
 package com.xxsx.earth.life;
 
-import com.xxsx.earth.lore.api.LoreMachines;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -95,7 +94,7 @@ public final class LifeBlocks {
         public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
             super.setPlacedBy(level, pos, state, placer, stack);
             if (placer instanceof ServerPlayer sp && level.getBlockEntity(pos) != null) {
-                LoreMachines.setOwner(level.getBlockEntity(pos), sp);
+                LifeLoreIntegration.setMachineOwner(level.getBlockEntity(pos), sp);
             }
         }
 
@@ -229,7 +228,7 @@ public final class LifeBlocks {
                 return InteractionResult.PASS;
             }
             if (serverPlayer.isShiftKeyDown() && serverPlayer.getMainHandItem().isEmpty()) {
-                LoreMachines.claim(be, serverPlayer);
+                LifeLoreIntegration.claimMachine(be, serverPlayer);
                 ServerLevel sl = (ServerLevel) level;
                 if (be instanceof LifeBlockEntities.IncubatorBlockEntity inc) {
                     int nextK = inc.toggleTemperatureMode();

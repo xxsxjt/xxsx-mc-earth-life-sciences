@@ -1,6 +1,5 @@
 package com.xxsx.earth.life;
 
-import com.xxsx.earth.lore.api.Grade;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -29,14 +28,14 @@ public final class LifeScienceMath {
     }
 
     /** B-009: purity = min(0.99, 0.55 + 0.10*(sterile?1:0) + 0.05*mediumTier + rand0to01). */
-    public static double computeCulturePurity(boolean dishSterile, Grade mediumGrade, double rand0to01) {
+    public static double computeCulturePurity(boolean dishSterile, LifeGrade mediumGrade, double rand0to01) {
         int tier = gradeTier(mediumGrade);
         double r = Math.max(0.0D, Math.min(0.10D, rand0to01));
         double raw = 0.55D + (dishSterile ? 0.10D : 0.0D) + 0.05D * tier + r;
         return Math.max(0.0D, Math.min(0.99D, raw));
     }
 
-    public static int gradeTier(Grade grade) {
+    public static int gradeTier(LifeGrade grade) {
         if (grade == null) {
             return 1;
         }
@@ -86,26 +85,26 @@ public final class LifeScienceMath {
         return Math.max(0.0D, Math.min(0.99D, raw));
     }
 
-    public static Grade gradeForDrugPurity(double purity) {
+    public static LifeGrade gradeForDrugPurity(double purity) {
         if (purity < 0.70D) {
-            return Grade.CRUDE;
+            return LifeGrade.CRUDE;
         }
         if (purity < 0.85D) {
-            return Grade.COMMON;
+            return LifeGrade.COMMON;
         }
         if (purity < 0.95D) {
-            return Grade.FINE;
+            return LifeGrade.FINE;
         }
         if (purity < 0.99D) {
-            return Grade.MASTERWORK;
+            return LifeGrade.MASTERWORK;
         }
-        return Grade.HEIRLOOM;
+        return LifeGrade.HEIRLOOM;
     }
 
     /** Applies soft-gate knowledge cap (e.g. K-MED-20 for penicillin: unlearned caps at COMMON, learned caps at MASTERWORK, K-MED-35 cap allows HEIRLOOM). */
-    public static Grade resolveCentrifugeDrugGrade(double purity, boolean knowsNode, boolean knowsMastery) {
-        Grade raw = gradeForDrugPurity(purity);
-        Grade cap = !knowsNode ? Grade.COMMON : (knowsMastery ? Grade.HEIRLOOM : Grade.MASTERWORK);
+    public static LifeGrade resolveCentrifugeDrugGrade(double purity, boolean knowsNode, boolean knowsMastery) {
+        LifeGrade raw = gradeForDrugPurity(purity);
+        LifeGrade cap = !knowsNode ? LifeGrade.COMMON : (knowsMastery ? LifeGrade.HEIRLOOM : LifeGrade.MASTERWORK);
         return raw.min(cap);
     }
 

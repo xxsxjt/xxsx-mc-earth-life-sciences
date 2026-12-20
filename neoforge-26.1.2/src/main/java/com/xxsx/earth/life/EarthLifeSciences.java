@@ -396,7 +396,7 @@ public final class EarthLifeSciences {
         DeferredItem<LifeItems.LifeDrugItem> item = ITEMS.registerItem(slug,
                 p -> new LifeItems.LifeDrugItem(p, slug, category, chronic, controlled),
                 p -> p.stacksTo(16).component(PHARMACEUTICAL.get(),
-                        new PharmaceuticalComponent(1, slug, com.xxsx.earth.lore.api.Grade.COMMON, 0.90D, 100,
+                        new PharmaceuticalComponent(1, slug, LifeGrade.COMMON, 0.90D, 100,
                                 PharmaceuticalComponent.Form.TABLET, "ELS-01", "cool_dry")));
         DRUG_ITEMS.put(slug, item);
         TAB_ITEMS.add(item);

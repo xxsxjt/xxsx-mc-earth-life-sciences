@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "earth_lore"
+    }
+  ],
   "type": "earth_lore:gated",
   "node": "earth_life_sciences:bio/genetic_engineering",
   "recipe": {

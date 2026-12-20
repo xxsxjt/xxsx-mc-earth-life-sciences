@@ -1,6 +1,5 @@
 package com.xxsx.earth.life;
 
-import com.xxsx.earth.lore.api.Grade;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -795,7 +794,7 @@ public final class LifeItems {
                 return InteractionResult.FAIL;
             }
             PharmaceuticalComponent pharma = stack.getOrDefault(EarthLifeSciences.PHARMACEUTICAL.get(),
-                    new PharmaceuticalComponent(1, drugSlug, Grade.COMMON, 0.90D, 100, PharmaceuticalComponent.Form.TABLET, "", ""));
+                    new PharmaceuticalComponent(1, drugSlug, LifeGrade.COMMON, 0.90D, 100, PharmaceuticalComponent.Form.TABLET, "", ""));
             if (pharma.form() == PharmaceuticalComponent.Form.INJECTION && pharma.purity() < 0.95D) {
                 playSoftReject(serverPlayer);
                 return InteractionResult.FAIL;
