@@ -1310,6 +1310,11 @@ public final class LifeBlockEntities {
         }
 
         @Override
+        public int outputSlotStart() {
+            return items.size(); // Input chart slot is never extracted by bottom hoppers
+        }
+
+        @Override
         public int auxMetric() {
             return tubeKv;
         }
@@ -1591,6 +1596,11 @@ public final class LifeBlockEntities {
         @Override
         public int deviceKindId() {
             return LifeDeviceMechanics.DEVICE_ANESTHESIA_MACHINE;
+        }
+
+        @Override
+        public int outputSlotStart() {
+            return items.size(); // Fuel slot is consumed internally, never extracted by bottom hoppers
         }
 
         @Override

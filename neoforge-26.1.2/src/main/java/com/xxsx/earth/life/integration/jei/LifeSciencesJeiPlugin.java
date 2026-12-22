@@ -42,6 +42,14 @@ public final class LifeSciencesJeiPlugin implements IModPlugin {
                 Component.translatable("jei.earth_life_sciences.info.microbiology").withStyle(ChatFormatting.GREEN)
         );
         registration.addItemStackInfo(
+                new ItemStack(EarthLifeSciences.GENE_SEQUENCER.get()),
+                Component.translatable("jei.earth_life_sciences.info.genetics").withStyle(ChatFormatting.AQUA)
+        );
+        registration.addItemStackInfo(
+                new ItemStack(EarthLifeSciences.SEED_BANK.get()),
+                Component.translatable("jei.earth_life_sciences.info.genetics").withStyle(ChatFormatting.AQUA)
+        );
+        registration.addItemStackInfo(
                 new ItemStack(EarthLifeSciences.BREEDING_STATION.get()),
                 Component.translatable("jei.earth_life_sciences.info.genetics").withStyle(ChatFormatting.AQUA)
         );
@@ -59,6 +67,14 @@ public final class LifeSciencesJeiPlugin implements IModPlugin {
         );
         registration.addItemStackInfo(
                 new ItemStack(EarthLifeSciences.IV_STAND.get()),
+                Component.translatable("jei.earth_life_sciences.info.clinical").withStyle(ChatFormatting.GOLD)
+        );
+        registration.addItemStackInfo(
+                new ItemStack(EarthLifeSciences.XRAY_MACHINE.get()),
+                Component.translatable("jei.earth_life_sciences.info.clinical").withStyle(ChatFormatting.GOLD)
+        );
+        registration.addItemStackInfo(
+                new ItemStack(EarthLifeSciences.ANESTHESIA_MACHINE.get()),
                 Component.translatable("jei.earth_life_sciences.info.clinical").withStyle(ChatFormatting.GOLD)
         );
     }

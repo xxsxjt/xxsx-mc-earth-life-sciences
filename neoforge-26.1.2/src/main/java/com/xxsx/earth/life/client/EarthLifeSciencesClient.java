@@ -119,7 +119,7 @@ public final class EarthLifeSciencesClient {
                 this.guideOpen = !this.guideOpen;
                 this.guidePage = 0;
                 updateGuideButtons();
-            }).bounds(this.leftPos + 154, this.topPos + 4, 16, 13).build());
+            }).bounds(this.leftPos + 154, this.topPos + 3, 16, 16).build());
 
             this.guideModeBtn = this.addRenderableWidget(Button.builder(
                     Component.translatable("gui.earth_life_sciences.guide.mode_station"), btn -> {
@@ -329,7 +329,7 @@ public final class EarthLifeSciencesClient {
                 ), mouseX, mouseY);
             }
             // 4. [?] Guide button tooltip
-            else if (this.isHovering(154, 4, 16, 13, mouseX, mouseY)) {
+            else if (this.isHovering(154, 3, 16, 16, mouseX, mouseY)) {
                 g.setComponentTooltipForNextFrame(this.font, List.of(
                         Component.translatable("gui.earth_life_sciences.guide.tooltip").withStyle(ChatFormatting.GOLD),
                         Component.translatable("gui.earth_life_sciences.guide.tooltip_sub").withStyle(ChatFormatting.GRAY)

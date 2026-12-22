@@ -16,7 +16,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Verifies Plan A (earth_lore optional decoupling) for earth_life_sciences v0.9.6:
+ * Verifies Plan A (earth_lore optional decoupling) for earth_life_sciences v0.9.7:
  * 1) neoforge.mods.toml declares earth_lore optional & earth_core required
  * 2) ONLY compat/LifeLoreCompat.java imports com.xxsx.earth.lore.*
  * 3) All 10 earth_lore:gated recipes declare neoforge:mod_loaded + matching *_standalone.json fallback recipes
@@ -45,7 +45,7 @@ class LifeLoreOptionalDecoupleTest {
     @Test
     void modsTomlDeclaresEarthLoreOptionalAndCoreRequired() throws IOException {
         String toml = Files.readString(Path.of("src/main/resources/META-INF/neoforge.mods.toml"), StandardCharsets.UTF_8);
-        assertTrue(toml.contains("version=\"0.9.6\""));
+        assertTrue(toml.contains("version=\"0.9.7\""));
         assertTrue(toml.contains("modId=\"earth_lore\"\ntype=\"optional\""));
         assertTrue(toml.contains("modId=\"earth_core\"\ntype=\"required\""));
     }
