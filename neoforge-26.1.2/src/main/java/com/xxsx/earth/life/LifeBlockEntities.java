@@ -232,7 +232,9 @@ public final class LifeBlockEntities {
             for (Direction dir : Direction.values()) {
                 if (remaining <= 0L) break;
                 BlockEntity adj = level.getBlockEntity(pos.relative(dir));
-                if (adj instanceof EnergyStorage src && src != this) {
+                if (adj instanceof EnergyStorage src && src != this
+                        && LifeDeviceMechanics.canPullElectricalSource(
+                                src.canExtract(), src.energyTypeId(), EnergyRegistry.ELECTRICAL_CHARGE_ID)) {
                     EnergyTransferResult res = EarthCoreApi.energyTransfer().transferDirect(src, this, remaining, false);
                     if (res.allowed() && res.targetInserted() > 0L) {
                         remaining -= res.targetInserted();
@@ -400,6 +402,8 @@ public final class LifeBlockEntities {
         }
 
         public static void serverTick(Level level, BlockPos pos, BlockState state, IncubatorBlockEntity be) {
+            int prevProgress = be.progress;
+            int prevBoost = be.sterileBoostTicks;
             if (be.sterileBoostTicks > 0) be.sterileBoostTicks--;
             ItemStack dish = be.items.get(0);
             ItemStack med = be.items.get(1);
@@ -413,22 +417,34 @@ public final class LifeBlockEntities {
                 be.progress = 0;
                 be.setFaultCode("no_input");
                 be.updateBlockFlags(level, pos, state, false, false);
+                if (LifeDeviceMechanics.didProgressOrAuxChange(prevProgress, be.progress, prevBoost, be.sterileBoostTicks)) {
+                    be.setChanged();
+                }
                 return;
             }
             if (!out.isEmpty()) {
                 be.progress = 0;
                 be.setFaultCode("output_full");
                 be.updateBlockFlags(level, pos, state, false, true);
+                if (LifeDeviceMechanics.didProgressOrAuxChange(prevProgress, be.progress, prevBoost, be.sterileBoostTicks)) {
+                    be.setChanged();
+                }
                 return;
             }
             if (!vaccineMode && Math.abs(be.temperatureK - 310) > 5) {
                 be.setFaultCode("temperature_out_of_range");
                 be.updateBlockFlags(level, pos, state, false, true);
+                if (LifeDeviceMechanics.didProgressOrAuxChange(prevProgress, be.progress, prevBoost, be.sterileBoostTicks)) {
+                    be.setChanged();
+                }
                 return;
             }
             if (!be.consumeEnergy(level, pos, 2)) {
                 be.setFaultCode("no_power");
                 be.updateBlockFlags(level, pos, state, false, true);
+                if (LifeDeviceMechanics.didProgressOrAuxChange(prevProgress, be.progress, prevBoost, be.sterileBoostTicks)) {
+                    be.setChanged();
+                }
                 return;
             }
             int step = LifeDeviceMechanics.computeSpeedStep(be.sterileBoostTicks, 0, 100);
@@ -677,24 +693,35 @@ public final class LifeBlockEntities {
         }
 
         public static void serverTick(Level level, BlockPos pos, BlockState state, CentrifugeBlockEntity be) {
+            int prevProgress = be.progress;
+            int prevRpm = be.rotorRpm;
             FermenterBlockEntity adjFermenter = findAdjacentFermenter(level, pos);
             if (adjFermenter == null || adjFermenter.tankMb() < LifeScienceMath.CENTRIFUGE_MB_PER_CYCLE) {
                 be.progress = 0;
                 be.rotorRpm = Math.max(0, be.rotorRpm - 150);
                 be.setFaultCode("no_broth");
                 be.updateBlockFlags(level, pos, state, false, false);
+                if (LifeDeviceMechanics.didProgressOrAuxChange(prevProgress, be.progress, prevRpm, be.rotorRpm)) {
+                    be.setChanged();
+                }
                 return;
             }
             if (!be.items.get(1).isEmpty() && be.items.get(1).getCount() >= be.items.get(1).getMaxStackSize() - 2) {
                 be.rotorRpm = Math.max(0, be.rotorRpm - 150);
                 be.setFaultCode("output_full");
                 be.updateBlockFlags(level, pos, state, false, true);
+                if (LifeDeviceMechanics.didProgressOrAuxChange(prevProgress, be.progress, prevRpm, be.rotorRpm)) {
+                    be.setChanged();
+                }
                 return;
             }
             if (!be.consumeEnergy(level, pos, 10)) {
                 be.rotorRpm = Math.max(0, be.rotorRpm - 200);
                 be.setFaultCode("no_power");
                 be.updateBlockFlags(level, pos, state, false, true);
+                if (LifeDeviceMechanics.didProgressOrAuxChange(prevProgress, be.progress, prevRpm, be.rotorRpm)) {
+                    be.setChanged();
+                }
                 return;
             }
             be.rotorRpm = Math.min(15000, be.rotorRpm + 75);

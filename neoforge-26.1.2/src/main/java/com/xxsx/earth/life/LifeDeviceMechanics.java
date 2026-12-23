@@ -369,4 +369,40 @@ public final class LifeDeviceMechanics {
                 "earth_life_sciences:field_guide", 1, "gui.earth_life_sciences.guide.field_journal"));
         return List.copyOf(list);
     }
+
+    /**
+     * Source eligibility check for {@code pullNetworkEnergy}:
+     * requires {@code srcCanExtract} and matching electrical charge type so consumer buffers cannot be drained.
+     */
+    public static boolean canPullElectricalSource(
+            boolean srcCanExtract,
+            String srcEnergyTypeId,
+            String electricalChargeId) {
+        return srcCanExtract && electricalChargeId != null && electricalChargeId.equals(srcEnergyTypeId);
+    }
+
+    /**
+     * Returns true iff persisted progress or auxiliary metric (e.g. rotorRpm / sterileBoostTicks) changed,
+     * allowing early-return tick paths to call {@code setChanged()} only on real state mutations.
+     */
+    public static boolean didProgressOrAuxChange(int prevProgress, int currProgress, int prevAux, int currAux) {
+        return prevProgress != currProgress || prevAux != currAux;
+    }
+
+    /**
+     * Computes viewport-safe X coordinate for the side-docked [?] visual guide panel:
+     * prefers docking right of the machine screen, flips left if right overflows, and clamps within {@code [4, screenWidth - panelWidth - 4]}.
+     */
+    public static int computeGuidePanelX(int leftPos, int imageWidth, int panelWidth, int screenWidth) {
+        int rightX = leftPos + imageWidth + 4;
+        if (rightX + panelWidth + 4 <= screenWidth) {
+            return rightX;
+        }
+        int leftX = leftPos - panelWidth - 4;
+        if (leftX >= 4) {
+            return leftX;
+        }
+        int maxX = Math.max(4, screenWidth - panelWidth - 4);
+        return Math.max(4, Math.min(rightX, maxX));
+    }
 }

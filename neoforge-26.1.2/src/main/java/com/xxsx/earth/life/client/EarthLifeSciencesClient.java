@@ -109,10 +109,14 @@ public final class EarthLifeSciencesClient {
             super(menu, inventory, title);
         }
 
+        private int guidePanelX() {
+            return LifeDeviceMechanics.computeGuidePanelX(this.leftPos, this.imageWidth, GUIDE_W, this.width);
+        }
+
         @Override
         protected void init() {
             super.init();
-            int gx = this.leftPos + this.imageWidth + 4;
+            int gx = guidePanelX();
             int gy = this.topPos;
 
             this.guideToggleBtn = this.addRenderableWidget(Button.builder(Component.literal("?"), btn -> {
@@ -230,9 +234,9 @@ public final class EarthLifeSciencesClient {
                         leftPos + 129, topPos + 51, 176.0F, 8.0F, enW, 6, 256, 256);
             }
 
-            // Side-docked textured [?] 16x16 visual guide drawer (default closed)
+            // Side-docked textured [?] 16x16 visual guide drawer (default closed, flip & viewport-clamped)
             if (guideOpen) {
-                int gx = this.leftPos + this.imageWidth + 4;
+                int gx = guidePanelX();
                 int gy = this.topPos;
                 // Sample textured frosted panel cleanly from the 256x256 atlas (left 126px + right 6px border)
                 g.blit(RenderPipelines.GUI_TEXTURED, MACHINE_GUI_TEXTURE,
@@ -357,7 +361,7 @@ public final class EarthLifeSciencesClient {
         }
 
         private void renderGuideTooltips(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-            int gx = this.leftPos + this.imageWidth + 4;
+            int gx = guidePanelX();
             int gy = this.topPos;
             if (mouseX < gx || mouseX > gx + GUIDE_W || mouseY < gy + 36 || mouseY > gy + GUIDE_H) return;
             List<LifeDeviceMechanics.GuideEntry> entries = currentGuideEntries();
